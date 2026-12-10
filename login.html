@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in | BarangayCare</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/reference-pages.css">
+  <script defer src="js/auth.js"></script>
+  <link rel="stylesheet" href="css/unified-theme.css">
+  <style>
+    @keyframes bcLoginShapeFloat {
+
+      0%,
+      100% {
+        transform: translate(0, 0) rotate(-12deg);
+      }
+
+      50% {
+        transform: translate(-5px, -14px) rotate(-12deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .login-page.bc-reference-auth .auth-promo::after {
+        animation: bcLoginShapeFloat 10s ease-in-out infinite;
+        pointer-events: none;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="css/final-revision.css">
+  <script defer src="js/auth-flip.js"></script>
+</head>
+
+<body class="bc-reference bc-reference-auth auth-page login-page"><a class="back-home" href="index.html">← Back to
+    home</a>
+  <div class="auth-layout">
+    <section class="auth-promo"><a class="brand brand-white" href="index.html"><span
+          class="brand-icon">✚</span><span>Barangay<span class="brand-light">Care</span><small>COMMUNITY HEALTH
+            SYSTEM</small></span></a>
+      <div><span class="eyebrow"></span>
+        <h1>Welcome to BarangayCare</h1>
+        <p>Access your healthcare services, manage your appointments, track your live queue, and stay informed about
+          important barangay health announcements.</p>
+      </div>
+      <div class="promo-bottom">Resident profiles · Appointments · Emergency records</div>
+    </section>
+    <section class="auth-form-side">
+      <div class="bc-auth-perspective">
+        <div class="bc-auth-flip">
+          <div class="bc-auth-face">
+            <form class="auth-form" id="loginForm">
+              <h2>Sign in to your account</h2>
+              <p class="muted">Enter your account details to continue.</p><label for="username">Username</label><input
+                id="username" name="username" autocomplete="username" placeholder="Enter your username" required><label
+                for="password">Password</label>
+              <div class="password-wrap"><input id="password" name="password" type="password"
+                  autocomplete="current-password" placeholder="Enter your password" required><button type="button"
+                  class="show-password" data-toggle-password="password">Show</button></div><button
+                class="btn btn-primary btn-full" type="submit">Sign in →</button>
+              <p id="loginMessage" class="form-message" aria-live="polite"></p>
+              <p class="form-switch">Don't have an account? <a href="register.html" data-auth-switch="signup">Sign
+                  Up</a></p>
+              <p class="form-switch"><a href="quick-signup.html">Quick Sign-Up</a></p>
+            </form>
+          </div>
+          <div class="bc-auth-face bc-auth-back" inert>
+            <form class="auth-form" id="registerForm">
+              <h2>Create resident account</h2>
+              <p class="muted">Enter your information to create an account.</p><label for="fullName">Full
+                name</label><input id="fullName" name="fullName" placeholder="Enter your full name" required><label
+                for="newUsername">Username</label><input id="newUsername" name="username" minlength="3"
+                placeholder="Choose a username" required><label for="newPassword">Password</label><input
+                id="newPassword" name="password" type="password" minlength="6" placeholder="At least 6 characters"
+                required><label for="confirmRegistration">Confirm password</label><input id="confirmRegistration"
+                type="password" autocomplete="new-password" required minlength="6"><button
+                class="btn btn-primary btn-full" type="submit">Create account →</button>
+              <p id="registerMessage" class="form-message" aria-live="polite"></p>
+              <p class="form-switch">Already have an account? <a href="login.html" data-auth-switch="signin">Sign in</a>
+              </p>
+              <p class="form-switch"><a href="quick-signup.html">Quick Sign-Up</a></p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+
+</html>

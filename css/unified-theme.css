@@ -1,0 +1,59 @@
+/* Shared visual tokens derived from the existing reference dashboards. */
+body {--teal:#087a48;--teal-dark:#08633e;--bg:#f3f7f5;--white:#fff;--text:#18352b;--muted:#526b60;--line:#dce8e1;--navy:#18352b;--navy2:#073b2c;--green-bg:#e1f4e9;--border:var(--line);--card:var(--white);--soft:#edf5ef;--primary:var(--teal);--shadow:0 3px 12px #164b3510;--radius:12px}
+body.dark-mode {--bg:#101e1b;--white:#182b24;--text:#e6eef1;--muted:#b0c3b9;--line:#30453d;--soft:#243c31;--teal-dark:#91dfb2;--navy:var(--text);--shadow:0 3px 12px #0003}
+body.app-page {background:var(--bg);color:var(--text)}
+.app-page .sidebar {background:linear-gradient(155deg,#084c36,#073b2c 70%)}
+.app-page .sidebar .brand small,.app-page .sidebar .side-label {color:#b4d9c6}
+.app-page .sidebar .side-link {color:#e3f4e9;border-radius:8px}
+.app-page .sidebar .side-link:is(:hover,.active) {background:#197a48;color:#fff}
+.app-page .sidebar .brand-icon {background:#16864e;border-radius:50%}
+.app-page .panel,.app-page .stat-card,.bc-about-page .bc-about-panel {background:var(--white);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.app-page .topbar {border-color:var(--line)}
+.app-page .panel-heading,.app-page .page-intro {flex-wrap:wrap}
+.app-page .panel-heading h3 {font-size:17px}
+.app-page .panel-heading p,.app-page .page-intro p,.app-page .setting-copy p {font-size:13px;color:var(--muted)}
+.app-page .setting-copy strong {font-size:14px}
+.app-page .setting-copy {min-width:0;overflow-wrap:anywhere}
+.app-page .app-footer {color:var(--muted);font-size:11px}
+.btn {border-radius:8px;transition:background .2s,box-shadow .2s,transform .2s}
+.btn-primary {background:#087a48;color:#fff;box-shadow:0 5px 12px #087a4825}
+.btn-primary:hover {background:#08633e}
+.btn-outline,.btn-soft {border:1px solid var(--line);background:var(--white);color:var(--text)}
+.btn-soft {background:var(--soft)}
+.app-page :is(.inline-form,.profile-form) label {font-size:13px}
+.app-page :is(.inline-form,.profile-form) :is(input:not([type=hidden]),select,textarea),.app-page .search-input {background:var(--white);color:var(--text);border:1px solid var(--line);border-radius:8px;min-height:44px;font-size:14px;max-width:100%}
+.app-page :is(input,select,textarea):focus {border-color:#087a48;box-shadow:0 0 0 3px #087a4822}
+:where(button,a,input,select,textarea,summary):focus-visible {outline:2px solid #16864e;outline-offset:3px}
+.switch input:focus-visible+.slider {outline:2px solid #16864e;outline-offset:3px}
+.app-page .table-wrap {overflow-x:auto;border-radius:8px;max-width:100%}
+.app-page table {font-size:12px}
+.app-page th {background:var(--soft);color:var(--muted);font-size:10px}
+.app-page td {color:var(--text);border-color:var(--line)}
+.app-page .table-sub,.app-page .stat-card>small,.app-page .stat-top {color:var(--muted)}
+.status-pill {font-size:10px;border-radius:999px}
+.status-pending,.status-high {background:#fff1db;color:#854d0e}
+.status-approved,.status-resolved {background:#dcfce7;color:#166534}
+.status-rejected,.status-urgent {background:#fee2e2;color:#991b1b}
+.bc-profile-menu,.bc-popover {background:var(--white);border-color:var(--line);box-shadow:0 12px 30px #164b3526}
+.bc-notification.unread {background:var(--soft)}
+.bc-pop-head button {color:var(--teal-dark)}
+.bc-icon-btn {background:var(--white);border-color:var(--line);border-radius:50%}
+.bc-toast {border-radius:var(--radius)}
+.bc-about-page .bc-about-hero {background:linear-gradient(110deg,#0a6842,#13844e);border-radius:16px}
+.bc-about-page .bc-team-card {border-radius:var(--radius)}
+.landing-page .public-nav {border-bottom:1px solid var(--line)}
+.landing-page .brand-icon,.landing-page .mini-logo {border-radius:50%;background:#087a48;box-shadow:none}
+.landing-page .hero-copy>p,.landing-page .how-inner>div>p,.landing-page .nav-links {color:var(--muted)}
+.landing-page .welcome-panel {background:linear-gradient(110deg,#0a6842,#13844e)}
+.landing-page .decor-one {background:#e1f4e9;width:min(390px,100%)}
+.landing-page .decor-two {background:#8ed3a3}
+.landing-page :is(.health-card,.feature-card,.floating-badge) {border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);background:var(--white)}
+.landing-page .health-card {transform:none}
+.landing-page .preview-item {border-color:var(--line)}
+.landing-page .health-card-bottom,.landing-page .step>span {background:#e1f4e9}
+.landing-page .feature-card>span,.landing-page .brand small {color:var(--muted)}
+.landing-page .feature-section,.landing-page .public-footer {background:var(--white)}
+@media(max-width:760px){.app-page .topbar {flex-wrap:wrap}.app-page .topbar-right {margin-left:auto;max-width:100%}.app-page .inline-form {grid-template-columns:minmax(0,1fr)}.app-page .setting-row {flex-wrap:wrap}.app-page .setting-copy {flex:1 1 100px}.landing-page .public-nav {height:auto;min-height:86px;flex-wrap:wrap;padding:14px 0;gap:12px}.landing-page .nav-links {flex-wrap:wrap;gap:10px}.landing-page .hero-art {min-width:0}.landing-page .floating-badge {left:0}.bc-popover {position:fixed;top:80px;right:12px;max-width:calc(100vw - 24px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.feature-card,.bc-team-card,.bc-toast,.bc-toast-leaving{transition:none!important;animation:none!important}.btn:hover,.feature-card:hover,.bc-team-card:hover{transform:none}}
+
+.app-page .sidebar .bc-sidebar-toggle{width:44px;height:44px;right:-22px;border-radius:10px;background:#fff;color:#17634e;border:1px solid #c5dfd5}.app-page .sidebar .bc-sidebar-toggle:hover{background:#17634e;color:#fff}.app-page .sidebar .brand,.app-page .sidebar .brand-light{color:#fff}

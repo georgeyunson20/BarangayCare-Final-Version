@@ -1,0 +1,3 @@
+(()=>{if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const observer=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;entry.target.classList.add('bc-about-revealed');observer.unobserve(entry.target);}}, {threshold:0.08});
+document.querySelectorAll('.bc-about-page .topbar h1,.bc-about-hero > div > *, .bc-about-log-button,.bc-about-panel > .eyebrow,.bc-about-panel > h2,.bc-about-panel > p,.bc-about-value-icon,.bc-team-card,.bc-about-logs > summary,.bc-about-logs > p,.bc-about-timeline > li').forEach((el,i)=>{el.style.setProperty('--about-delay',`${(i%3)*80}ms`);observer.observe(el);});})();

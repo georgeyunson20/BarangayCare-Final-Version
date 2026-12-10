@@ -1,0 +1,61 @@
+/* Loaded only by resident.html, admin.html, login.html and register.html. */
+.bc-reference {font-family:'DM Sans',system-ui,sans-serif;--teal:#087a48;--teal-dark:#08633e;--line:#dce8e1;--bg:#f3f7f5;--text:#18352b;--muted:#526b60}
+.bc-reference-dashboard:not(.dark-mode){background:var(--bg);color:var(--text)}
+.bc-reference-dashboard .sidebar{background:linear-gradient(155deg,#084c36,#073b2c 70%);border:0;color:#fff;box-shadow:4px 0 18px #093b2b12}
+.bc-reference-dashboard .sidebar .brand,.bc-reference-dashboard .sidebar .brand-light{color:#fff}
+.bc-reference-dashboard .sidebar .brand small,.bc-reference-dashboard .side-label{color:#b4d9c6}
+.bc-reference-dashboard .sidebar .brand-icon{background:#16864e;box-shadow:none;border-radius:50%}
+.bc-reference-dashboard .sidebar .side-link{color:#e3f4e9;border-radius:8px;margin:4px 0;font-weight:600}
+.bc-reference-dashboard .sidebar .side-link:hover,.bc-reference-dashboard .sidebar .side-link.active{background:#197a48;color:#fff}
+.bc-reference-dashboard .sidebar .side-link:focus-visible{outline-color:#b5f5d2}
+.bc-reference-dashboard .bc-sidebar-toggle{background:#16864e;color:white;border-color:#b7dfc8;border-radius:50%;width:30px;height:30px}
+.bc-reference-dashboard .app-main{padding:28px clamp(18px,3vw,42px)}
+.bc-reference-dashboard .topbar{padding:0 0 18px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.bc-reference-dashboard .topbar h1{font-size:clamp(22px,2.5vw,32px);letter-spacing:-.8px}
+.bc-reference-dashboard .topbar-right{gap:12px}
+.bc-reference-dashboard .bc-icon-btn,.bc-reference-dashboard .bc-profile-btn{border-radius:50%}
+.bc-reference-dashboard .welcome-banner{background:linear-gradient(110deg,#0a6842,#13844e);border-radius:16px;padding:28px;min-height:150px;box-shadow:0 8px 20px #0b583218}
+.bc-reference-dashboard .welcome-banner h2{font-size:clamp(22px,2.4vw,30px)}
+.bc-reference-dashboard .welcome-banner p{font-size:14px;color:#e2f4e9}
+.bc-reference-dashboard .welcome-banner .btn-white{color:#075d37;border-radius:8px;font-size:12px}
+.bc-reference-dashboard .stat-grid{gap:16px}
+.bc-reference-dashboard .resident-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bc-reference-dashboard .stat-card,.bc-reference-dashboard .panel{border-radius:12px;border:1px solid var(--line);box-shadow:0 3px 12px #164b3510}
+.bc-reference-dashboard .stat-card{padding:20px;transition:transform .2s,box-shadow .2s}
+.bc-reference-dashboard .stat-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px #164b3520}
+.bc-reference-dashboard .stat-top{font-size:13px;font-weight:700;gap:8px}
+.bc-reference-dashboard .stat-card>strong{font-size:32px;line-height:1.3}
+.bc-reference-dashboard .stat-card>small{font-size:12px}
+.bc-reference-dashboard .stat-icon,.bc-reference-dashboard .quick-icon{border-radius:10px;flex-shrink:0}
+.bc-reference-dashboard .panel-heading h3{font-size:17px}
+.bc-reference-dashboard .panel-heading p,.bc-reference-dashboard .quick-action small{font-size:12px}
+.bc-reference-dashboard .quick-action{border-radius:9px;transition:transform .2s,background .2s}
+.bc-reference-dashboard .quick-action:hover{transform:translateX(2px)}
+.bc-reference-dashboard .table-wrap{overflow-x:auto}
+.bc-reference-dashboard:not(.dark-mode) th{background:#edf5ef;color:#315b44}
+.bc-reference-dashboard.dark-mode{--line:#30453d;--text:#e6eef1;--muted:#b0c3b9;--teal-dark:#91dfb2}
+.bc-reference-auth .auth-layout{grid-template-columns:46% 54%;min-height:100dvh}
+.bc-reference-auth .auth-promo{isolation:isolate;padding:100px clamp(30px,5vw,80px) 36px;background:linear-gradient(135deg,#084b35,#0c7545,#0b563c);background-size:250% 250%}
+.bc-reference-auth .auth-promo:after{width:110%;height:125%;right:-88%;bottom:-16%;border:0;background:#8ed3a3;box-shadow:-28px 0 0 #58b77d,-57px 0 0 #ffffff18;z-index:-1;transform:rotate(-12deg)}
+.bc-reference-auth .auth-promo .brand{font-size:clamp(23px,3vw,34px);color:#fff}
+.bc-reference-auth .auth-promo .brand-light{color:#fff}
+.bc-reference-auth .auth-promo .brand-icon{border-radius:50%;background:#fff;color:#087a48;box-shadow:none}
+.bc-reference-auth .auth-promo .brand small{color:#d4ebdc;letter-spacing:1.3px}
+.bc-reference-auth .auth-promo h1{font-size:clamp(34px,4vw,54px)}
+.bc-reference-auth .auth-promo p{font-size:16px;color:#e1f2e7}
+.bc-reference-auth .auth-form-side{background:#fff;padding:48px clamp(24px,6vw,100px)}
+.bc-reference-auth .auth-form{width:min(440px,100%);min-width:0}
+.bc-reference-auth .auth-form h2{font-size:clamp(25px,3vw,32px);color:#123c2b;text-align:center}
+.bc-reference-auth .auth-form>.muted{text-align:center;font-size:14px;margin-bottom:30px}
+.bc-reference-auth .auth-form label{font-size:13px;margin-top:18px;color:#244b39}
+.bc-reference-auth .auth-form input{font-size:16px;min-height:49px;border-color:#cbdcd1;border-radius:8px;padding:12px 14px}
+.bc-reference-auth .auth-form input:focus{border-color:#087a48;box-shadow:0 0 0 3px #087a4822}
+.bc-reference-auth .password-wrap input{padding-right:72px}
+.bc-reference-auth .auth-form .btn-primary{background:#087a48;color:#fff;border-radius:8px;min-height:48px;margin-top:24px;font-size:15px;box-shadow:0 5px 12px #087a4825}
+.bc-reference-auth .auth-form .btn-primary:hover{background:#065e37}
+.bc-reference-auth .form-switch,.bc-reference-auth .security-note{font-size:13px;text-align:center}
+.bc-reference-auth .form-switch a{color:#08633e}
+@media(max-width:1050px){.bc-reference-dashboard .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-reference-dashboard .content-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.bc-reference-dashboard .app-main{padding:20px 12px 20px 19px}.bc-reference-dashboard .topbar{gap:8px}.bc-reference-dashboard .topbar-right{gap:6px}.bc-reference-dashboard .welcome-banner{padding:20px}.bc-reference-dashboard .welcome-banner>.btn{white-space:normal}.bc-reference-dashboard .stat-card{padding:13px}.bc-reference-dashboard .stat-top{font-size:12px;flex-wrap:wrap}.bc-reference-dashboard .stat-card>strong{font-size:26px}.bc-reference-dashboard .panel{padding:14px}.bc-reference-auth .auth-layout{grid-template-columns:1fr}.bc-reference-auth .auth-promo{padding:85px 24px 26px;gap:12px}.bc-reference-auth .auth-promo>div{margin:10px 0}.bc-reference-auth .auth-promo h1{font-size:32px}.bc-reference-auth .auth-form-side{padding:36px 24px}.bc-reference-auth .auth-promo:after{right:-90%}}
+@media(max-width:420px){.bc-reference-dashboard .stat-grid{grid-template-columns:1fr}.bc-reference-dashboard .topbar h1{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.bc-reference-dashboard .stat-card,.bc-reference-dashboard .quick-action,.bc-reference-auth .btn{transition:none}.bc-reference-dashboard .stat-card:hover,.bc-reference-dashboard .quick-action:hover,.bc-reference-auth .btn:hover{transform:none}.bc-reference-auth .auth-promo{animation:none}}

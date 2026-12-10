@@ -1,0 +1,24 @@
+.landing-page .bc-demo{transform:none;border:1px solid #d5e4da;border-radius:14px}.bc-demo-row{margin-top:10px;border:1px solid #dce7df;border-radius:8px;padding:12px;font-size:13px}.bc-demo-row small{display:block;color:#52675c}.bc-demo-row p{margin:5px 0;font-size:12px}.bc-demo-tickets{display:flex;gap:24px;margin:8px 0}.bc-demo-tickets b{display:block;font-size:22px;color:#087a48}.landing-page .feature-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.landing-page .feature-card{grid-column:span 2}.landing-page .feature-card:nth-child(4){grid-column:2/span 2}.bc-auth-perspective{width:min(480px,100%);perspective:1200px}.bc-auth-flip{display:grid;transform-style:preserve-3d;transition:transform 650ms ease-in-out}.bc-auth-flip.is-flipped{transform:rotateY(180deg)}.bc-auth-face{grid-area:1/1;backface-visibility:hidden;align-self:center;background:#fff;border:1px solid #cbdcd1;border-radius:12px;padding:clamp(20px,4vw,36px);box-shadow:0 8px 28px #073b2c12;min-width:0}.bc-auth-back{transform:rotateY(180deg)}.bc-auth-face[inert]{pointer-events:none}.bc-reference-auth .bc-auth-face .auth-form{width:100%}.auth-promo>div{transition:opacity 320ms,transform 320ms}.auth-promo>div.bc-text-fade{opacity:0;transform:translateY(7px)}.bc-password-dialog{width:min(440px,calc(100% - 32px));border:1px solid #cbdcd1;border-radius:12px;padding:24px;background:white;color:#123c2b}.bc-password-dialog::backdrop{background:#073b2c66}.bc-password-dialog label{display:block;margin:12px 0 4px}.bc-password-dialog input{width:100%;padding:12px 60px 12px 12px;border:1px solid #cbdcd1;border-radius:8px}.bc-dialog-close{float:right;border:0;background:none;font-size:24px;cursor:pointer}#residentSecurity[hidden]{display:none!important}@media(max-width:760px){.landing-page .feature-grid{grid-template-columns:1fr}.landing-page .feature-card,.landing-page .feature-card:nth-child(4){grid-column:auto}.bc-demo-tickets{gap:12px}}@media(prefers-reduced-motion:reduce){.bc-auth-flip,.auth-promo>div,.landing-page .feature-card{transition:none!important}}
+
+/* Compact authentication alignment; preserve the existing flip and mobile flow. */
+.bc-reference-auth .auth-form-side:has(.bc-auth-perspective){padding-block:24px 28px;align-items:start}
+.bc-reference-auth .bc-auth-face{align-self:start;padding:24px clamp(20px,3vw,32px)}
+.bc-reference-auth .bc-auth-face .auth-form h2{font-size:clamp(24px,2.4vw,29px);line-height:1.2}
+.bc-reference-auth .bc-auth-face .auth-form>.muted{margin:8px 0 16px}
+.bc-reference-auth .bc-auth-face .auth-form label{margin-top:12px;margin-bottom:5px}
+.bc-reference-auth .bc-auth-face .auth-form input{min-height:44px;padding-block:9px}
+.bc-reference-auth .bc-auth-face .auth-form .btn-primary{margin-top:16px;min-height:44px}
+.bc-reference-auth .bc-auth-face .form-switch{margin-top:12px}
+@media(min-width:761px){
+ .bc-reference-auth .auth-layout:has(.bc-auth-perspective) .auth-promo{justify-content:flex-start;gap:clamp(32px,7vh,68px);padding-top:88px}
+ .bc-reference-auth .auth-layout:has(.bc-auth-perspective) .auth-promo>div{margin:0}
+ .bc-reference-auth .auth-layout:has(.bc-auth-perspective) .auth-promo .promo-bottom{margin-top:auto}
+}
+@media(max-width:760px){.bc-reference-auth .auth-form-side:has(.bc-auth-perspective){padding:24px 16px}.bc-reference-auth .bc-auth-face{padding:20px}}
+
+/* Sign-in alignment only: the inactive registration face must not size the grid. */
+@media (min-width: 761px) {
+ .bc-reference-auth .auth-form-side:has(.bc-auth-flip:not(.is-flipped)) {align-items:center;padding-block:24px;}
+ .bc-auth-flip:not(.is-flipped) {position:relative;}
+ .bc-auth-flip:not(.is-flipped) > .bc-auth-back {position:absolute;inset-inline:0;top:0;width:100%;}
+}
