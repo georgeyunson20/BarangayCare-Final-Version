@@ -68,14 +68,14 @@ function commonSidebar() {
 
     navLinks.forEach(link => { if (collapsed) link.title = link.getAttribute('aria-label'); else link.removeAttribute('title'); });
   }
-  apply(preference === null ? mobile.matches : preference === 'collapsed');
+  apply(mobile.matches || preference === 'collapsed');
   toggle.addEventListener('click', () => {
     const collapsed = !document.body.classList.contains('bc-sidebar-collapsed');
-    preference = collapsed ? 'collapsed' : 'expanded';
-    try { localStorage.setItem(key, preference); } catch {}
+    if (!mobile.matches) { preference = collapsed ? 'collapsed' : 'expanded';
+    try { localStorage.setItem(key, preference); } catch {} }
     apply(collapsed);
   });
-  mobile.addEventListener('change', () => { if (preference === null) apply(mobile.matches); });
+  mobile.addEventListener('change', () => { apply(mobile.matches || preference === 'collapsed'); });
 }
 function setupTopbarActions() {
   const s=getSession(); const host=document.querySelector('.topbar-right'); if(!host || host.querySelector('.bc-account-actions')) return;

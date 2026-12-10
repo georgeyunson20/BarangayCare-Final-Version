@@ -1,0 +1,32 @@
+/* Mobile-only layout; desktop styles remain intact. */
+@media(max-width:760px){
+ .app-page:has(>.sidebar){--bc-sidebar-width:0px;--bc-rail-width:0px}
+ .app-page:has(>.sidebar)>.app-main{margin-left:0;padding:76px 16px 24px;width:100%;max-width:100%;min-width:0}
+ .app-page>.sidebar{width:min(280px,calc(100vw - 64px));padding:18px 14px;z-index:80;transform:translateX(0);transition:transform .25s ease;overflow:visible}
+ .app-page.bc-sidebar-collapsed>.sidebar{width:min(280px,calc(100vw - 64px));transform:translateX(-100%);padding:18px 14px}
+ .app-page>.sidebar .bc-sidebar-toggle{position:absolute;top:12px;right:12px;transform:none;width:44px;height:44px;z-index:2}
+ .app-page.bc-sidebar-collapsed>.sidebar .bc-sidebar-toggle{right:-56px}
+ .app-page>.sidebar .brand{padding:0 42px 20px 0;white-space:normal}
+ .app-page>.sidebar .bc-brand-label{white-space:normal}
+ .app-page>.sidebar .side-link{min-height:44px;font-size:14px;justify-content:flex-start}
+ .app-page>.sidebar .bc-nav-label{white-space:normal}
+ .app-page.bc-sidebar-collapsed>.sidebar>:not(.bc-sidebar-toggle){visibility:hidden}
+ .app-page>.sidebar #nav{overflow-y:auto;min-height:0}
+ .app-page>.sidebar .bc-sidebar-nav{min-height:0}
+ .app-page>.sidebar .lq-resident{max-height:38dvh;overflow:auto;flex-shrink:0}
+ .app-page .topbar{flex-wrap:wrap;gap:12px}
+ .app-page .topbar-right{max-width:100%;flex-direction:row;flex-wrap:wrap}
+ .app-page .panel,.app-page .stat-card,.app-page .content-grid>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .app-page .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .app-page .panel:has(>table){overflow-x:auto}
+ .app-page .inline-form,.app-page .ops-grid{grid-template-columns:minmax(0,1fr)}
+ .app-page input:not([type=checkbox]):not([type=radio]),.app-page select,.app-page textarea,.auth-page input{max-width:100%;min-width:0;font-size:16px}
+ .app-page .btn{white-space:normal;min-height:40px}
+ .app-page .bc-popover,.app-page .bc-profile-menu{max-width:calc(100vw - 24px)}
+ .app-page .profile-hero{flex-wrap:wrap}
+ .auth-page .auth-layout,.auth-page .auth-form-side,.auth-page .bc-auth-perspective,.auth-page .bc-auth-flip{min-width:0;max-width:100%}
+ .landing-page .hero-art,.landing-page .health-card,.landing-page .feature-card{min-width:0;max-width:100%}
+ .announcement-page img,.app-page .panel img{max-width:100%;height:auto}
+}
+@media(max-width:420px){.app-page .stat-grid,#overview .stat-grid{grid-template-columns:minmax(0,1fr)}.app-page:has(>.sidebar)>.app-main{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){.app-page>.sidebar{transition:none}}
