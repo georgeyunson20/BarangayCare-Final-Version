@@ -351,4 +351,4 @@ http.createServer((req, res) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream' }); res.end(data);
   });
-}).listen(PORT, () => console.log(`BarangayCare is running:  http://localhost:${PORT}\nDatabase file: ${DB_FILE}\n(press Ctrl+C to stop)`));
+}).listen(PORT, '0.0.0.0', () => console.log(`BarangayCare is running on port ${PORT}\nDatabase file: ${DB_FILE}\n(press Ctrl+C to stop)`));
