@@ -1,2 +1,16 @@
 .bhw-form{display:grid;gap:14px;max-width:640px}.bhw-form label{display:block}.bhw-form input:not([type=checkbox]),.bhw-form select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #cbdcd3;border-radius:6px}.bhw-form input[type=checkbox]{width:auto;margin-right:8px}.bhw-form fieldset{border:1px solid #cbdcd3;padding:12px}.bhw-form fieldset label{margin:6px 0}.bhw-work{max-width:1100px;margin:auto;padding:24px}.bhw-record{padding:14px 0;border-bottom:1px solid #dce8e0;display:grid;gap:6px}.bhw-record button{justify-self:start}.bhw-work .panel,#workerList{margin-bottom:16px}
 .ops-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin:20px 0}.ops-grid .panel{min-width:0}.ops-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ops-controls input,#session{max-width:100%;padding:8px;border:1px solid #cbdcd3;border-radius:6px}.ops-grid h2{font-size:19px;margin-bottom:12px}#queueInfo h2{font-size:36px;color:#087a48}#overview .stat-grid{margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}#profile,#announcements{margin-bottom:18px}#history p,#assignedList p{padding:8px 0;border-bottom:1px solid #dce8e0}.ops-grid td button{margin:3px}.ops-grid td{white-space:normal}@media(max-width:1000px){.ops-grid{grid-template-columns:1fr}}
+
+/* BHW account menu: scoped to the existing worker sidebar. */
+.sidebar:has(.bhw-account) #nav{min-height:0;overflow-y:auto;flex:0 1 auto}
+.bhw-account{position:relative;margin-top:auto;padding-top:12px;border-top:1px solid #ffffff30;flex-shrink:0}
+.bhw-account-toggle{display:flex;align-items:center;gap:10px;width:100%;padding:8px 4px;background:transparent;border:0;color:#fff;text-align:left;cursor:pointer;border-radius:8px;font:inherit}
+.bhw-account-toggle:hover,.bhw-account-toggle[aria-expanded=true]{background:#ffffff15}
+.bhw-avatar{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:50%;background:#197a48;font-size:22px}
+.bhw-account-copy{min-width:0;flex:1;display:grid;gap:3px}.bhw-account-copy strong{font-size:13px;overflow-wrap:anywhere}.bhw-account-copy small{font-size:11px;color:#b4d9c6}.bhw-chevron{font-size:16px}
+.bhw-account-menu{position:absolute;bottom:calc(100% + 6px);left:0;right:0;min-width:150px;background:var(--white,#fff);border:1px solid var(--line,#dce8e1);border-radius:8px;padding:5px;box-shadow:0 5px 18px #0002;z-index:90}
+.bhw-account-menu[hidden]{display:none!important}.bhw-account-menu a,.bhw-account-menu button{display:block;width:100%;text-align:left;padding:10px;border:0;border-radius:5px;background:transparent;color:var(--text,#18352b);font:inherit;font-size:13px;text-decoration:none;cursor:pointer}.bhw-account-menu a:hover,.bhw-account-menu button:hover{background:var(--soft,#edf5ef)}
+@media(min-width:761px){.bc-sidebar-collapsed .bhw-account-copy,.bc-sidebar-collapsed .bhw-chevron{display:none}.bc-sidebar-collapsed .bhw-account-toggle{justify-content:center}.bc-sidebar-collapsed .bhw-account-menu{left:100%;right:auto;bottom:0}}
+
+/* BHW-only brand subtitle. */
+.app-page .sidebar .brand .bhw-console-label{font-size:10px;letter-spacing:.2px;font-weight:600;margin-top:4px;line-height:1.2;text-transform:none}

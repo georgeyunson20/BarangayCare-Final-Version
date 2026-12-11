@@ -6,11 +6,18 @@
   <title>BarangayCare | Community Health</title>
   <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/reference-pages.css">
 <link rel="stylesheet" href="css/unified-theme.css"><style>
-@keyframes bcLandingReveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bcLandingReveal { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .landing-page .bc-revealed { animation: bcLandingReveal 650ms ease-out both; }
-  .landing-page .feature-card.bc-revealed:nth-child(2), .landing-page .step.bc-revealed:nth-child(2) { animation-delay: 80ms; }
-  .landing-page .feature-card.bc-revealed:nth-child(3), .landing-page .step.bc-revealed:nth-child(3) { animation-delay: 160ms; }
+  .landing-page .hero-copy > *, .landing-page .hero-art {
+    animation: bcLandingReveal 550ms ease-out both;
+  }
+  .landing-page .hero-copy > :nth-child(2) { animation-delay: 120ms; }
+  .landing-page .hero-copy > :nth-child(3) { animation-delay: 240ms; }
+  .landing-page .hero-copy > :nth-child(4) { animation-delay: 360ms; }
+  .landing-page .hero-copy > :nth-child(5) { animation-delay: 480ms; }
+  .landing-page .hero-art { animation-delay: 240ms; }
+  .landing-page .bc-reveal-pending { opacity: 0; }
+  .landing-page .bc-revealed { animation: bcLandingReveal 550ms ease-out both; }
 }
 </style>
 <script defer src="js/landing-reveal.js"></script><link rel="stylesheet" href="css/final-revision.css"><link rel="stylesheet" href="css/responsive.css">
