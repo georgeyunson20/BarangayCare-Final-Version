@@ -30,3 +30,13 @@
 }
 @media(max-width:420px){.app-page .stat-grid,#overview .stat-grid{grid-template-columns:minmax(0,1fr)}.app-page:has(>.sidebar)>.app-main{padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){.app-page>.sidebar{transition:none}}
+
+/* Keep navigation stable on page loads and viewport changes. Animate only user toggles. */
+.app-page:not(.bc-sidebar-animating) .sidebar,
+.app-page:not(.bc-sidebar-animating) .app-main,
+.app-page:not(.bc-sidebar-animating) .bc-hamburger i {transition:none!important}
+.app-page:not(.bc-sidebar-animating) .sidebar :is(.bc-nav-label,.bc-brand-label,.side-label,.bc-shortcut-name){animation:none!important}
+@media(min-width:761px){
+ .app-page.bc-sidebar-collapsed .sidebar .side-link{height:44px;min-height:44px;padding:0;justify-content:center}
+ .app-page.bc-sidebar-collapsed .sidebar .nav-symbol{flex:0 0 24px;width:24px;min-width:24px}
+}

@@ -22,3 +22,54 @@
  .bc-auth-flip:not(.is-flipped) {position:relative;}
  .bc-auth-flip:not(.is-flipped) > .bc-auth-back {position:absolute;inset-inline:0;top:0;width:100%;}
 }
+
+/* Stable first paint and subtle ambient motion. */
+@keyframes bcPreviewFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+@keyframes bcAmbientDrift { 0%,100% { transform:translate(0,0); } 50% { transform:translate(14px,-18px); } }
+.bc-reference-auth .auth-layout,.bc-reference-auth .auth-promo,.bc-reference-auth .auth-form-side { transition:none; }
+.bc-reference-auth .auth-promo { animation:none; min-width:0; }
+.bc-reference-auth .auth-promo::after { animation:none; pointer-events:none; }
+.bc-reference-auth:not(.bc-auth-ready) .bc-auth-flip,.bc-reference-auth:not(.bc-auth-ready) .auth-promo>div { transition:none; }
+.bc-reference-auth .auth-form-side:has(.bc-auth-perspective) { position:relative; isolation:isolate; overflow:hidden; }
+.bc-auth-ambient { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:-1; }
+.bc-auth-ambient i { position:absolute; display:block; border-radius:50%; width:clamp(130px,25vw,300px); aspect-ratio:1; filter:blur(48px); opacity:.13; background:#58b77d; }
+.bc-auth-ambient i:nth-child(1) { top:-8%; right:-10%; }
+.bc-auth-ambient i:nth-child(2) { bottom:-9%; left:-10%; background:#087a48; opacity:.10; }
+.bc-auth-ambient i:nth-child(3) { top:42%; right:-22%; background:#8ed3a3; opacity:.15; }
+@media(prefers-reduced-motion:no-preference) {
+ .landing-page .bc-demo { animation:bcPreviewFloat 5.5s ease-in-out infinite; }
+ .bc-auth-ambient i { animation:bcAmbientDrift 21s ease-in-out infinite; }
+ .bc-auth-ambient i:nth-child(2) { animation-duration:25s; animation-delay:-8s; }
+ .bc-auth-ambient i:nth-child(3) { animation-duration:18s; animation-delay:-4s; }
+}
+
+
+/* Visible, gently drifting circles behind both authentication forms. */
+.bc-reference-auth .bc-auth-ambient { z-index:0; }
+.bc-reference-auth .bc-auth-perspective { position:relative; z-index:1; }
+.bc-reference-auth .bc-auth-ambient i { filter:none; opacity:.16; width:clamp(100px,17vw,240px); background:#79c99a; }
+.bc-reference-auth .bc-auth-ambient i:nth-child(1) { top:4%; right:3%; }
+.bc-reference-auth .bc-auth-ambient i:nth-child(2) { bottom:3%; left:2%; width:clamp(120px,20vw,280px); background:#4ba875; opacity:.13; }
+.bc-reference-auth .bc-auth-ambient i:nth-child(3) { top:48%; right:1%; width:clamp(65px,9vw,130px); background:#a4dbb7; opacity:.22; }
+@keyframes bcAmbientDrift { 0%,100% { transform:translate(0,0); } 50% { transform:translate(-10px,-12px); } }
+@media(prefers-reduced-motion:reduce) { .bc-auth-ambient i { animation:none!important; } }
+
+/* Independent circle excursion, layered over the continuous drift. */
+@keyframes bcAmbientSwitch { 0%,100% { translate:0 0; } 50% { translate:var(--bc-circle-x) var(--bc-circle-y); opacity:0; } }
+.bc-auth-ambient i:nth-child(1) { --bc-circle-x:24px; --bc-circle-y:-18px; }
+.bc-auth-ambient i:nth-child(2) { --bc-circle-x:-24px; --bc-circle-y:18px; }
+.bc-auth-ambient i:nth-child(3) { --bc-circle-x:22px; --bc-circle-y:0px; }
+@media(prefers-reduced-motion:no-preference) {
+ .bc-auth-ambient.bc-circle-switch i { animation-name:bcAmbientDrift,bcAmbientSwitch; animation-duration:21s,650ms; animation-delay:0s,0s; animation-iteration-count:infinite,1; animation-timing-function:ease-in-out,ease-in-out; }
+ .bc-auth-ambient.bc-circle-switch i:nth-child(2) { animation-duration:25s,650ms; animation-delay:-8s,0s; }
+ .bc-auth-ambient.bc-circle-switch i:nth-child(3) { animation-duration:18s,650ms; animation-delay:-4s,0s; }
+}
+
+/* Inline authentication validation; no changes to card animations. */
+.bc-reference-auth .auth-form .bc-field-error { display:block; color:#b42318; font-size:12px; line-height:1.35; margin:4px 0 0; text-align:left; }
+.bc-reference-auth .auth-form .bc-field-error[hidden] { display:none; }
+.bc-reference-auth .auth-form input[aria-invalid="true"] { border-color:#c83c3c; }
+
+/* Quick Sign-Up ambient layer. */
+.bc-reference-auth .auth-form-side:has(> #quickForm) { position:relative; isolation:isolate; overflow:hidden; }
+.bc-reference-auth #quickForm { position:relative; z-index:1; }
