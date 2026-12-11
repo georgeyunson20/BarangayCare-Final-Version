@@ -12,6 +12,7 @@ db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = DELETE;');
 db.exec(fs.readFileSync(path.join(ROOT, 'database', 'schema.sql'), 'utf8'));
 // Upgrade existing databases safely.
 for (const column of ['contact_name','relationship','phone']) if (!db.prepare('PRAGMA table_info(emergencies)').all().some(c=>c.name===column)) db.exec(`ALTER TABLE emergencies ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+for (const column of ['solved_at','solved_by','admin_recorded_at','admin_recorded_by']) if (!db.prepare('PRAGMA table_info(emergencies)').all().some(c=>c.name===column)) db.exec(`ALTER TABLE emergencies ADD COLUMN ${column} TEXT`);
 if (!db.prepare("PRAGMA table_info(appointments)").all().some(c=>c.name==="archived")) db.exec("ALTER TABLE appointments ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
 for (const column of ['birthdate','gender']) if (!db.prepare('PRAGMA table_info(residents)').all().some(c=>c.name===column)) db.exec(`ALTER TABLE residents ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
 function residentAge(birthdate){const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const d=new Date(birthdate+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(birthdate)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==birthdate||birthdate>today)throw new HttpError('Please enter a valid birthdate.');const age=Number(today.slice(0,4))-Number(birthdate.slice(0,4))-(today.slice(5)<birthdate.slice(5)?1:0);if(age>120)throw new HttpError('Please enter a valid birthdate.');return age;}
@@ -90,7 +91,7 @@ class HttpError extends Error { constructor(msg, code = 400) { super(msg); this.
 const toClient = {
   residents: r => ({ id: r.id, username: r.username, name: r.name, age: r.birthdate ? String(residentAge(r.birthdate)) : r.age == null ? '' : String(r.age), birthdate:r.birthdate, gender:r.gender, contact: r.contact, address: r.address }),
   appointments: r => ({ id: r.id, queue: r.queue_no, username: r.username, resident: r.resident, service: r.service, date: r.appt_date, status: r.status, notes: r.notes, called: !!r.called, archived: !!r.archived }),
-  emergencies: r => ({ id: r.id, username: r.username, reporter: r.reporter, type: r.type, location: r.location, priority: r.priority, details: r.details, contactName:r.contact_name, relationship:r.relationship, phone:r.phone, verification: db.prepare("SELECT verification FROM emergency_actions WHERE emergency_id=? ORDER BY id DESC LIMIT 1").get(r.id)?.verification || "Unverified", status: r.status, date: r.reported_at }),
+  emergencies: r => ({ id: r.id, username: r.username, reporter: r.reporter, type: r.type, location: r.location, priority: r.priority, details: r.details, contactName:r.contact_name, relationship:r.relationship, phone:r.phone, verification: db.prepare("SELECT verification FROM emergency_actions WHERE emergency_id=? ORDER BY id DESC LIMIT 1").get(r.id)?.verification || "Unverified", status: r.status, solvedAt:r.solved_at, solvedBy:r.solved_by, adminRecordedAt:r.admin_recorded_at, adminRecordedBy:r.admin_recorded_by, date: r.reported_at }),
 };
 const visible = (key, admin, me) => admin ? db.prepare(`SELECT * FROM ${key} ORDER BY id`).all() : db.prepare(`SELECT * FROM ${key} WHERE username = ? ORDER BY id`).all(me);
 
@@ -149,7 +150,7 @@ function saveRows(key, rows, user) {
           if (!admin) { notifyAdmins('New appointment request', 'A resident has requested an appointment. Review it in Appointments and Queue.', 'appointment'); notify(me, 'Appointment Successfully Submitted!', 'Your appointment request has been successfully submitted. Please wait for confirmation from the barangay healthcare team. Thank you for choosing BarangayCare!', 'appointment-success'); }
         }
       } else {
-        if (old) { if (admin) db.prepare('UPDATE emergencies SET status=? WHERE id=?').run(oneOf(row.status, ['Recorded', 'In progress', 'Resolved'], old.status), id); }
+        if (old) { /* Existing incident status is managed through dedicated actions only. */ }
         else if (clip(row.reporter, 120)) {
           if (!clip(row.type,60)||!clip(row.location,160)||!clip(row.details,2000)||!clip(row.contactName,120)||!clip(row.relationship,80)||!/^\d{11}$/.test(String(row.phone||''))) throw new HttpError('Please complete the incident and contact information with a valid 11-digit phone number.');
           db.prepare('INSERT INTO emergencies (id,username,reporter,type,location,priority,details,status,reported_at,contact_name,relationship,phone) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -158,7 +159,7 @@ function saveRows(key, rows, user) {
         }
       }
     }
-    if (admin && key !== 'appointments') for (const id of existing.keys()) if (!seen.has(id)) db.prepare(`DELETE FROM ${key} WHERE id=?`).run(id);
+    if (admin && key !== 'appointments' && key !== 'emergencies') for (const id of existing.keys()) if (!seen.has(id)) db.prepare(`DELETE FROM ${key} WHERE id=?`).run(id);
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
@@ -211,7 +212,7 @@ function handleApi(action, body, user, setUser) {
     if (action === 'me') return { user: { username: w.username, fullName: w.full_name, role: 'bhw' } };
     if (['queue-state', 'queue-action'].includes(action)) return queueApi(action, body, { ...user, services });
     if (action === 'announcements') return { rows: db.prepare('SELECT * FROM announcements WHERE published_at IS NOT NULL ORDER BY published_at DESC').all() };
-    if (action === 'bhw-work') return { name: w.full_name, services, activity: db.prepare('SELECT action,target,created_at FROM bhw_audit WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), queueActivity: db.prepare('SELECT action,ticket,created_at FROM queue_history WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), appointments: db.prepare('SELECT id,resident,service,appt_date,status,queue_no FROM appointments WHERE archived=0 ORDER BY appt_date DESC').all().filter(a => services.includes(a.service)), emergencies: db.prepare('SELECT e.id,e.reporter,e.type,e.location,e.priority,e.details,e.status,e.reported_at FROM emergencies e JOIN bhw_emergencies b ON b.emergency_id=e.id WHERE b.username=?').all(w.username) };
+    if (action === 'bhw-work') return { name: w.full_name, services, activity: db.prepare('SELECT action,target,created_at FROM bhw_audit WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), queueActivity: db.prepare('SELECT action,ticket,created_at FROM queue_history WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), appointments: db.prepare('SELECT id,resident,service,appt_date,status,queue_no FROM appointments WHERE archived=0 ORDER BY appt_date DESC').all().filter(a => services.includes(a.service)), emergencies: db.prepare('SELECT e.id,e.reporter,e.type,e.location,e.priority,e.details,e.status,e.reported_at,e.solved_at,e.solved_by FROM emergencies e JOIN bhw_emergencies b ON b.emergency_id=e.id WHERE b.username=?').all(w.username) };
     if (action === 'bhw-approve' || action === 'bhw-reject' || action === 'bhw-emergency-status') {
       db.exec('BEGIN IMMEDIATE'); try {
         if (action === 'bhw-approve' || action === 'bhw-reject') {
@@ -220,19 +221,25 @@ function handleApi(action, body, user, setUser) {
             const q = a.queue_no > 0 ? a.queue_no : db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(a.appt_date, a.service, a.appt_date, a.service).q;
             db.prepare("UPDATE appointments SET status='Approved',queue_no=? WHERE id=?").run(q, a.id); notify(a.username, 'Appointment approved', `Your ${a.service} appointment is approved. Your queue ticket is ${q}.`, 'appointment');
           }
-        } else { if (!db.prepare('SELECT 1 FROM bhw_emergencies WHERE username=? AND emergency_id=?').get(w.username, Number(body.id))) throw new HttpError('Forbidden', 403); if (!['In progress', 'Resolved'].includes(body.status) || body.status === 'Resolved' && body.confirmed !== true) throw new HttpError('Confirm resolution.'); const e = db.prepare('SELECT * FROM emergencies WHERE id=?').get(Number(body.id)); if (!e || e.status === 'Resolved' || e.status === body.status) throw new HttpError('Report status already changed.', 409); db.prepare('UPDATE emergencies SET status=? WHERE id=?').run(body.status, e.id); notify(e.username, 'Emergency response update', body.status === 'Resolved' ? 'Your report has been marked resolved by the authorized healthcare team.' : 'Your report is being coordinated by the barangay healthcare team.', 'emergency'); }
+        } else { if (!db.prepare('SELECT 1 FROM bhw_emergencies WHERE username=? AND emergency_id=?').get(w.username, Number(body.id))) throw new HttpError('Forbidden', 403); if (!['In progress', 'Resolved'].includes(body.status) || body.status === 'Resolved' && body.confirmed !== true) throw new HttpError('Confirm resolution.'); const e = db.prepare('SELECT * FROM emergencies WHERE id=?').get(Number(body.id)); if (!e || e.status === 'Resolved' || e.status === body.status) throw new HttpError('Report status already changed.', 409); db.prepare('UPDATE emergencies SET status=?,solved_at=?,solved_by=? WHERE id=?').run(body.status,body.status==='Resolved'?new Date().toISOString():null,body.status==='Resolved'?w.username:null,e.id); notify(e.username, 'Emergency response update', body.status === 'Resolved' ? 'Your report has been marked solved by the authorized healthcare team.' : 'Your report is being coordinated by the barangay healthcare team.', 'emergency'); }
         db.prepare('INSERT INTO bhw_audit(actor,action,target) VALUES(?,?,?)').run(w.username, action, String(body.id)); db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); throw e; } if (action === 'bhw-approve') queueApi('queue-sync', {}, user); return { ok: true };
     }
     if (action === 'bhw-password') { if (!checkPw(String(body.current || ''), w.password_hash) || typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 128) throw new HttpError('Check current password and use 8–128 characters.'); db.prepare('UPDATE bhw_accounts SET password_hash=?,version=version+1 WHERE username=?').run(hashPw(body.password), w.username); setUser(null); return { ok: true }; }
     throw new HttpError('Forbidden', 403);
   }
+  if (action === 'emergency-record') {
+    if(user.role!=='admin') throw new HttpError('Forbidden',403);
+    const result=db.prepare("UPDATE emergencies SET admin_recorded_at=?,admin_recorded_by=? WHERE id=? AND status='Resolved' AND admin_recorded_at IS NULL").run(new Date().toISOString(),user.username,Number(body.id));
+    if(!result.changes) throw new HttpError('Incident is not solved or already recorded.',409);
+    return {ok:true};
+  }
   if (action === 'emergency-action') {
     if (user.role !== 'admin') throw new HttpError('Forbidden',403);
     const id=Number(body.id), workers=body.workers, status=body.status, verification=body.verification;
-    if (!Array.isArray(workers) || new Set(workers).size!==workers.length || !['Recorded','In progress','Resolved'].includes(status) || !['Unverified','Verified','Not verified'].includes(verification)) throw new HttpError('Invalid action.');
+    if (!Array.isArray(workers) || new Set(workers).size!==workers.length || !['Recorded','In progress'].includes(status) || !['Unverified','Verified','Not verified'].includes(verification)) throw new HttpError('Invalid action.');
     db.exec('BEGIN IMMEDIATE'); try {
-      const incident=db.prepare('SELECT * FROM emergencies WHERE id=?').get(id); if(!incident) throw new HttpError('Report not found.',404);
+      const incident=db.prepare('SELECT * FROM emergencies WHERE id=?').get(id); if(!incident) throw new HttpError('Report not found.',404); if(incident.status==='Resolved') throw new HttpError('Solved incident is read-only.',409);
       for(const worker of workers) if(!db.prepare('SELECT 1 FROM bhw_accounts WHERE username=? AND active=1').get(worker)) throw new HttpError('Select active workers only.');
       if(status==='In progress' && !workers.length) throw new HttpError('Select at least one health worker.');
       db.prepare('DELETE FROM bhw_emergencies WHERE emergency_id=?').run(id);
@@ -255,7 +262,7 @@ function handleApi(action, body, user, setUser) {
       if ((!old || password) && (typeof password !== 'string' || password.length < 8 || password.length > 128)) throw new HttpError('Password must contain 8–128 characters.');
       db.exec('BEGIN IMMEDIATE'); try { if (old) db.prepare('UPDATE bhw_accounts SET full_name=?,services=?,active=?,password_hash=?,version=version+1 WHERE username=?').run(name, JSON.stringify([...new Set(services)]), +body.active, password ? hashPw(password) : old.password_hash, username); else db.prepare('INSERT INTO bhw_accounts(username,full_name,services,active,password_hash) VALUES(?,?,?,?,?)').run(username, name, JSON.stringify([...new Set(services)]), +body.active, hashPw(password)); db.prepare('INSERT INTO bhw_audit(actor,action,target) VALUES(?,?,?)').run(user.username, old ? 'update-worker' : 'create-worker', username); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } return { ok: true };
     }
-    if (action === 'bhw-assign-emergency') { db.exec('BEGIN IMMEDIATE'); try { if (body.assigned === true) db.prepare('INSERT OR IGNORE INTO bhw_emergencies VALUES(?,?)').run(body.username, Number(body.id)); else db.prepare('DELETE FROM bhw_emergencies WHERE username=? AND emergency_id=?').run(body.username, Number(body.id)); db.prepare('INSERT INTO bhw_audit(actor,action,target) VALUES(?,?,?)').run(user.username, 'emergency-assignment', String(body.username) + ':' + String(body.id)); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } return { ok: true }; }
+    if (action === 'bhw-assign-emergency') { db.exec('BEGIN IMMEDIATE'); try { if(db.prepare('SELECT status FROM emergencies WHERE id=?').get(Number(body.id))?.status==='Resolved') throw new HttpError('Solved incident is read-only.',409); if (body.assigned === true) db.prepare('INSERT OR IGNORE INTO bhw_emergencies VALUES(?,?)').run(body.username, Number(body.id)); else db.prepare('DELETE FROM bhw_emergencies WHERE username=? AND emergency_id=?').run(body.username, Number(body.id)); db.prepare('INSERT INTO bhw_audit(actor,action,target) VALUES(?,?,?)').run(user.username, 'emergency-assignment', String(body.username) + ':' + String(body.id)); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } return { ok: true }; }
     throw new HttpError('Unknown action', 404);
   }
   if (action === 'announcements') {
