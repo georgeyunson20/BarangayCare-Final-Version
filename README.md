@@ -94,7 +94,7 @@ Keep the terminal running while using the application.
 To create an administrator account, open another terminal inside the project folder and run:
 
 ```bash
-node create-admin.js barangayadmin Admin12345 "Barangay Administrator"
+node create-admin.js admin "barangaycare" "Barangay Administrator"
 ```
 
 You may replace the username, password, and full name with your own credentials.

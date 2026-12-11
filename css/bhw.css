@@ -14,3 +14,5 @@
 
 /* BHW-only brand subtitle. */
 .app-page .sidebar .brand .bhw-console-label{font-size:10px;letter-spacing:.2px;font-weight:600;margin-top:4px;line-height:1.2;text-transform:none}
+
+.bhw-profile-dialog{width:min(480px,calc(100% - 32px));max-height:85vh;overflow:auto;position:fixed}.bhw-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:inherit;font-size:25px;cursor:pointer}.bhw-assignment-notice{position:fixed;right:20px;bottom:20px;z-index:1000;width:min(380px,calc(100% - 40px));padding:22px;border:1px solid #b7d8c5;border-radius:14px;background:var(--card,#fff);box-shadow:0 8px 30px #0003;animation:bcSignoutEnter .2s ease-out}.bhw-assignment-notice[hidden]{display:none}.bhw-assignment-notice h3{margin:0 25px 10px 0;color:#087a48}.bhw-assignment-notice p{overflow-wrap:anywhere;margin-bottom:14px}.bhw-record:focus{outline:2px solid #087a48;outline-offset:3px}#bhwProfileMessage{color:#b42318}@media(prefers-reduced-motion:reduce){.bhw-assignment-notice{animation:none}}
