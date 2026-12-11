@@ -11,6 +11,11 @@ const db = new DatabaseSync(DB_FILE);
 db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = DELETE;');
 db.exec(fs.readFileSync(path.join(ROOT, 'database', 'schema.sql'), 'utf8'));
 // Upgrade existing databases safely.
+for (const column of ['contact_name','relationship','phone']) if (!db.prepare('PRAGMA table_info(emergencies)').all().some(c=>c.name===column)) db.exec(`ALTER TABLE emergencies ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+if (!db.prepare("PRAGMA table_info(appointments)").all().some(c=>c.name==="archived")) db.exec("ALTER TABLE appointments ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
+for (const column of ['birthdate','gender']) if (!db.prepare('PRAGMA table_info(residents)').all().some(c=>c.name===column)) db.exec(`ALTER TABLE residents ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+function residentAge(birthdate){const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const d=new Date(birthdate+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(birthdate)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==birthdate||birthdate>today)throw new HttpError('Please enter a valid birthdate.');const age=Number(today.slice(0,4))-Number(birthdate.slice(0,4))-(today.slice(5)<birthdate.slice(5)?1:0);if(age>120)throw new HttpError('Please enter a valid birthdate.');return age;}
+
 try { db.exec('ALTER TABLE appointments ADD COLUMN called INTEGER NOT NULL DEFAULT 0'); } catch { }
 try { db.exec('ALTER TABLE appointments ADD COLUMN called_at TEXT'); } catch { }
 db.exec(`CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'info', read_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
@@ -26,6 +31,7 @@ CREATE TABLE IF NOT EXISTS announcement_reads (username TEXT NOT NULL, announcem
 db.exec(`CREATE TABLE IF NOT EXISTS bhw_accounts(username TEXT PRIMARY KEY COLLATE NOCASE, full_name TEXT NOT NULL, password_hash TEXT NOT NULL, services TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, version INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS bhw_audit(id INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS bhw_emergencies(username TEXT REFERENCES bhw_accounts(username), emergency_id INTEGER REFERENCES emergencies(id) ON DELETE CASCADE, PRIMARY KEY(username,emergency_id));`);
+db.exec("CREATE TABLE IF NOT EXISTS emergency_actions (id INTEGER PRIMARY KEY, emergency_id INTEGER NOT NULL REFERENCES emergencies(id) ON DELETE CASCADE, actor TEXT NOT NULL, verification TEXT NOT NULL, status TEXT NOT NULL, workers TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
 const bhwServices = ['General consultation', 'Immunization', 'Health monitoring', 'Maternal and child health', 'Health information'];
 const quickLimits = new Map();
 const passwordLimits = new Map();
@@ -82,9 +88,9 @@ const newId = () => Date.now() + Math.floor(Math.random() * 1000);
 class HttpError extends Error { constructor(msg, code = 400) { super(msg); this.code = code; } }
 
 const toClient = {
-  residents: r => ({ id: r.id, username: r.username, name: r.name, age: r.age == null ? '' : String(r.age), contact: r.contact, address: r.address }),
-  appointments: r => ({ id: r.id, queue: r.queue_no, username: r.username, resident: r.resident, service: r.service, date: r.appt_date, status: r.status, notes: r.notes, called: !!r.called }),
-  emergencies: r => ({ id: r.id, username: r.username, reporter: r.reporter, type: r.type, location: r.location, priority: r.priority, details: r.details, status: r.status, date: r.reported_at }),
+  residents: r => ({ id: r.id, username: r.username, name: r.name, age: r.birthdate ? String(residentAge(r.birthdate)) : r.age == null ? '' : String(r.age), birthdate:r.birthdate, gender:r.gender, contact: r.contact, address: r.address }),
+  appointments: r => ({ id: r.id, queue: r.queue_no, username: r.username, resident: r.resident, service: r.service, date: r.appt_date, status: r.status, notes: r.notes, called: !!r.called, archived: !!r.archived }),
+  emergencies: r => ({ id: r.id, username: r.username, reporter: r.reporter, type: r.type, location: r.location, priority: r.priority, details: r.details, contactName:r.contact_name, relationship:r.relationship, phone:r.phone, verification: db.prepare("SELECT verification FROM emergency_actions WHERE emergency_id=? ORDER BY id DESC LIMIT 1").get(r.id)?.verification || "Unverified", status: r.status, date: r.reported_at }),
 };
 const visible = (key, admin, me) => admin ? db.prepare(`SELECT * FROM ${key} ORDER BY id`).all() : db.prepare(`SELECT * FROM ${key} WHERE username = ? ORDER BY id`).all(me);
 
@@ -93,41 +99,51 @@ function saveRows(key, rows, user) {
   const existing = new Map(visible(key, admin, me).map(r => [r.id, r]));
   const seen = new Set();
   const APPT = ['Pending', 'Approved', 'Completed', 'Rejected', 'Cancelled'];
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     for (const row of rows) {
       const id = Number(row.id); if (!Number.isSafeInteger(id) || id <= 0) continue;
       seen.add(id); const old = existing.get(id);
       if (key === 'residents') {
         const name = clip(row.name, 120); if (!name) continue;
-        const age = row.age === '' || row.age == null ? null : Math.max(0, Math.min(120, parseInt(row.age, 10) || 0));
+        let age = row.age === '' || row.age == null ? null : Math.max(0, Math.min(120, parseInt(row.age, 10) || 0));
+        const birthdate=clip(row.birthdate ?? old?.birthdate,10), gender=clip(row.gender ?? old?.gender,30);
+        if(admin && (row.contact!==old?.contact) && row.contact && !/^[0-9]{11}$/.test(String(row.contact))) throw new HttpError('Please enter exactly 11 digits for the contact number.');
+        if(admin && gender && !['Female','Male','Other','Prefer not to say'].includes(gender)) throw new HttpError('Please select a valid gender.');
+        if(admin && !birthdate) age=old?.birthdate?null:(old?.age??null);
+        if(birthdate)age=residentAge(birthdate);
+        if(!admin && row.birthdate!==undefined){if(!birthdate)throw new HttpError('Please enter your birthdate.');if(!['Female','Male','Other','Prefer not to say'].includes(gender))throw new HttpError('Please select your gender.');if(!/^[0-9]{11}$/.test(String(row.contact||'')))throw new HttpError('Please enter exactly 11 digits for your contact number.');if(!clip(row.address,160))throw new HttpError('Please enter your address.');}
         if (old) {
-          db.prepare('UPDATE residents SET name=?, age=?, contact=?, address=? WHERE id=?').run(name, age, clip(row.contact, 40), clip(row.address, 160), id);
+          db.prepare('UPDATE residents SET name=?, age=?, contact=?, address=?, birthdate=?, gender=? WHERE id=?').run(name, age, clip(row.contact, 40), clip(row.address, 160), birthdate, gender, id);
           if (old.username) {
             db.prepare('UPDATE users SET full_name=? WHERE username=?').run(name, old.username);
             db.prepare('UPDATE appointments SET resident=? WHERE username=?').run(name, old.username);
             if (old.username === me) user.fullName = name;
           }
         } else if (admin || existing.size === 0) {
-          db.prepare('INSERT INTO residents (id,username,name,age,contact,address) VALUES (?,?,?,?,?,?)').run(id, admin ? null : me, name, age, clip(row.contact, 40), clip(row.address, 160));
+          db.prepare('INSERT INTO residents (id,username,name,age,contact,address,birthdate,gender) VALUES (?,?,?,?,?,?,?,?)').run(id, admin ? null : me, name, age, clip(row.contact, 40), clip(row.address, 160), birthdate, gender);
         }
       } else if (key === 'appointments') {
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(row.date || '') ? row.date : null;
+        const date = admin ? (/^\d{4}-\d{2}-\d{2}$/.test(row.date || '') ? row.date : null) : (old ? old.appt_date : new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
         if (old) {
+          if(old.archived) continue;
           if (admin) {
             const nextStatus = oneOf(row.status, APPT, old.status);
+            if (old.status === 'Cancelled' && nextStatus !== 'Cancelled') throw new HttpError('Cancelled tickets cannot be reactivated.',409);
             let queueNo = old.queue_no;
-            if (nextStatus === 'Approved' && old.status !== 'Approved' && !queueNo) queueNo = db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(date || old.appt_date, old.service, date || old.appt_date, old.service).q;
+            if (queueNo > 0 && ((date && date !== old.appt_date) || (row.service != null && row.service !== old.service))) throw new HttpError("An assigned ticket cannot change its date or service.", 409);
+            if (nextStatus === 'Approved' && old.status !== 'Approved' && !queueNo) queueNo = db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(date || old.appt_date, clip(row.service ?? old.service,80), date || old.appt_date, clip(row.service ?? old.service,80)).q;
             db.prepare('UPDATE appointments SET resident=?, service=?, appt_date=?, status=?, notes=?, queue_no=? WHERE id=?')
               .run(clip(row.resident ?? old.resident, 120), clip(row.service ?? old.service, 80), date || old.appt_date, nextStatus, clip(row.notes, 255), queueNo, id);
             if (nextStatus !== old.status) db.prepare('INSERT INTO notifications(username,title,message,kind) VALUES(?,?,?,?)').run(old.username, nextStatus === 'Approved' ? 'Appointment approved' : 'Appointment updated', nextStatus === 'Approved' ? `Your ${old.service} appointment is approved. Your queue ticket is ${queueNo}.` : `Your ${old.service} appointment status is now ${nextStatus}.`, 'appointment');
           }
           else if (old.status === 'Pending') db.prepare('UPDATE appointments SET service=?, appt_date=?, notes=?, status=? WHERE id=?')
-            .run(clip(row.service ?? old.service, 80), date || old.appt_date, clip(row.notes, 255), row.status === 'Cancelled' ? 'Cancelled' : 'Pending', id);
+            .run(old.queue_no > 0 ? old.service : clip(row.service ?? old.service, 80), date || old.appt_date, clip(row.notes, 255), row.status === 'Cancelled' ? 'Cancelled' : 'Pending', id);
           else if (old.status === 'Approved' && row.status === 'Cancelled') db.prepare("UPDATE appointments SET status='Cancelled' WHERE id=?").run(id);
         } else if (date && clip(row.service, 80)) {
           const initialStatus = admin ? oneOf(row.status, APPT, 'Pending') : 'Pending';
-          const queue = initialStatus === 'Approved' ? db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(date, clip(row.service, 80), date, clip(row.service, 80)).q : 0;
+          if (!admin && db.prepare("SELECT 1 FROM appointments WHERE username=? AND status='Pending' AND archived=0").get(me)) throw new HttpError("You have a pending appointment. Cancel it to appoint again.",409);
+          const queue = db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(date, clip(row.service, 80), date, clip(row.service, 80)).q;
           db.prepare('INSERT INTO appointments (id,queue_no,username,resident,service,appt_date,status,notes) VALUES (?,?,?,?,?,?,?,?)')
             .run(id, queue, admin ? clip(row.username || me, 50) : me, clip(row.resident || user.fullName, 120), clip(row.service, 80), date, initialStatus, clip(row.notes, 255));
           if (!admin) { notifyAdmins('New appointment request', 'A resident has requested an appointment. Review it in Appointments and Queue.', 'appointment'); notify(me, 'Appointment Successfully Submitted!', 'Your appointment request has been successfully submitted. Please wait for confirmation from the barangay healthcare team. Thank you for choosing BarangayCare!', 'appointment-success'); }
@@ -135,8 +151,9 @@ function saveRows(key, rows, user) {
       } else {
         if (old) { if (admin) db.prepare('UPDATE emergencies SET status=? WHERE id=?').run(oneOf(row.status, ['Recorded', 'In progress', 'Resolved'], old.status), id); }
         else if (clip(row.reporter, 120)) {
-          db.prepare('INSERT INTO emergencies (id,username,reporter,type,location,priority,details,status,reported_at) VALUES (?,?,?,?,?,?,?,?,?)')
-          .run(id, me, clip(row.reporter, 120), clip(row.type, 60), clip(row.location, 160), oneOf(row.priority, ['Normal', 'High', 'Urgent'], 'Normal'), clip(row.details, 2000), 'Recorded', new Date().toISOString());
+          if (!clip(row.type,60)||!clip(row.location,160)||!clip(row.details,2000)||!clip(row.contactName,120)||!clip(row.relationship,80)||!/^\d{11}$/.test(String(row.phone||''))) throw new HttpError('Please complete the incident and contact information with a valid 11-digit phone number.');
+          db.prepare('INSERT INTO emergencies (id,username,reporter,type,location,priority,details,status,reported_at,contact_name,relationship,phone) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+          .run(id, me, clip(row.reporter, 120), clip(row.type, 60), clip(row.location, 160), oneOf(row.priority, ['Normal', 'High', 'Urgent'], 'Normal'), clip(row.details, 2000), 'Recorded', new Date().toISOString(),clip(row.contactName,120),clip(row.relationship,80),String(row.phone));
           if (!admin) { notifyAdmins('New emergency report', 'A resident has submitted an emergency report. Review it in Emergency Response.', 'emergency'); notify(me, 'Emergency Report Successfully Submitted!', 'Thank you for reporting this incident. Your report has been successfully received and will be forwarded to the barangay response team for urgent review. If immediate assistance is needed, please contact emergency services directly.', 'emergency-success'); }
         }
       }
@@ -147,6 +164,8 @@ function saveRows(key, rows, user) {
 }
 
 const queueApi = require('./queue-server')(db, notify, HttpError);
+db.exec('BEGIN IMMEDIATE');
+try { for (const a of db.prepare("SELECT * FROM appointments WHERE status='Pending' AND queue_no<=0 ORDER BY id").all()) { const q=db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(a.appt_date,a.service,a.appt_date,a.service).q; db.prepare('UPDATE appointments SET queue_no=? WHERE id=?').run(q,a.id); } db.exec('COMMIT'); } catch(e) { db.exec('ROLLBACK'); throw e; }
 function handleApi(action, body, user, setUser) {
   if (action === 'quick-signup') {
     const full = typeof body.fullName === 'string' ? body.fullName.trim() : '';
@@ -192,13 +211,13 @@ function handleApi(action, body, user, setUser) {
     if (action === 'me') return { user: { username: w.username, fullName: w.full_name, role: 'bhw' } };
     if (['queue-state', 'queue-action'].includes(action)) return queueApi(action, body, { ...user, services });
     if (action === 'announcements') return { rows: db.prepare('SELECT * FROM announcements WHERE published_at IS NOT NULL ORDER BY published_at DESC').all() };
-    if (action === 'bhw-work') return { name: w.full_name, services, activity: db.prepare('SELECT action,target,created_at FROM bhw_audit WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), queueActivity: db.prepare('SELECT action,ticket,created_at FROM queue_history WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), appointments: db.prepare('SELECT id,resident,service,appt_date,status,queue_no FROM appointments ORDER BY appt_date DESC').all().filter(a => services.includes(a.service)), emergencies: db.prepare('SELECT e.id,e.reporter,e.type,e.location,e.priority,e.details,e.status,e.reported_at FROM emergencies e JOIN bhw_emergencies b ON b.emergency_id=e.id WHERE b.username=?').all(w.username) };
+    if (action === 'bhw-work') return { name: w.full_name, services, activity: db.prepare('SELECT action,target,created_at FROM bhw_audit WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), queueActivity: db.prepare('SELECT action,ticket,created_at FROM queue_history WHERE actor=? ORDER BY id DESC LIMIT 30').all(w.username), appointments: db.prepare('SELECT id,resident,service,appt_date,status,queue_no FROM appointments WHERE archived=0 ORDER BY appt_date DESC').all().filter(a => services.includes(a.service)), emergencies: db.prepare('SELECT e.id,e.reporter,e.type,e.location,e.priority,e.details,e.status,e.reported_at FROM emergencies e JOIN bhw_emergencies b ON b.emergency_id=e.id WHERE b.username=?').all(w.username) };
     if (action === 'bhw-approve' || action === 'bhw-reject' || action === 'bhw-emergency-status') {
       db.exec('BEGIN IMMEDIATE'); try {
         if (action === 'bhw-approve' || action === 'bhw-reject') {
-          const a = db.prepare('SELECT * FROM appointments WHERE id=?').get(Number(body.id)); if (!a || !services.includes(a.service) || a.status !== 'Pending') throw new HttpError('Appointment unavailable or unauthorized.', 403);
+          const a = db.prepare('SELECT * FROM appointments WHERE id=?').get(Number(body.id)); if (!a || a.archived || !services.includes(a.service) || a.status !== 'Pending') throw new HttpError('Appointment unavailable or unauthorized.', 403);
           if (action === 'bhw-reject') { const reason = clip(body.reason, 500); if (!reason) throw new HttpError('Reason required.'); db.prepare("UPDATE appointments SET status='Rejected' WHERE id=?").run(a.id); notify(a.username, 'Appointment rejected', reason, 'appointment'); } else {
-            const q = db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(a.appt_date, a.service, a.appt_date, a.service).q;
+            const q = a.queue_no > 0 ? a.queue_no : db.prepare('SELECT MAX(n)+1 q FROM (SELECT COALESCE(MAX(queue_no),0) n FROM appointments WHERE appt_date=? AND service=? UNION ALL SELECT COALESCE(MAX(number),0) n FROM queue_tickets WHERE date=? AND service=?)').get(a.appt_date, a.service, a.appt_date, a.service).q;
             db.prepare("UPDATE appointments SET status='Approved',queue_no=? WHERE id=?").run(q, a.id); notify(a.username, 'Appointment approved', `Your ${a.service} appointment is approved. Your queue ticket is ${q}.`, 'appointment');
           }
         } else { if (!db.prepare('SELECT 1 FROM bhw_emergencies WHERE username=? AND emergency_id=?').get(w.username, Number(body.id))) throw new HttpError('Forbidden', 403); if (!['In progress', 'Resolved'].includes(body.status) || body.status === 'Resolved' && body.confirmed !== true) throw new HttpError('Confirm resolution.'); const e = db.prepare('SELECT * FROM emergencies WHERE id=?').get(Number(body.id)); if (!e || e.status === 'Resolved' || e.status === body.status) throw new HttpError('Report status already changed.', 409); db.prepare('UPDATE emergencies SET status=? WHERE id=?').run(body.status, e.id); notify(e.username, 'Emergency response update', body.status === 'Resolved' ? 'Your report has been marked resolved by the authorized healthcare team.' : 'Your report is being coordinated by the barangay healthcare team.', 'emergency'); }
@@ -207,6 +226,23 @@ function handleApi(action, body, user, setUser) {
     }
     if (action === 'bhw-password') { if (!checkPw(String(body.current || ''), w.password_hash) || typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 128) throw new HttpError('Check current password and use 8–128 characters.'); db.prepare('UPDATE bhw_accounts SET password_hash=?,version=version+1 WHERE username=?').run(hashPw(body.password), w.username); setUser(null); return { ok: true }; }
     throw new HttpError('Forbidden', 403);
+  }
+  if (action === 'emergency-action') {
+    if (user.role !== 'admin') throw new HttpError('Forbidden',403);
+    const id=Number(body.id), workers=body.workers, status=body.status, verification=body.verification;
+    if (!Array.isArray(workers) || new Set(workers).size!==workers.length || !['Recorded','In progress','Resolved'].includes(status) || !['Unverified','Verified','Not verified'].includes(verification)) throw new HttpError('Invalid action.');
+    db.exec('BEGIN IMMEDIATE'); try {
+      const incident=db.prepare('SELECT * FROM emergencies WHERE id=?').get(id); if(!incident) throw new HttpError('Report not found.',404);
+      for(const worker of workers) if(!db.prepare('SELECT 1 FROM bhw_accounts WHERE username=? AND active=1').get(worker)) throw new HttpError('Select active workers only.');
+      if(status==='In progress' && !workers.length) throw new HttpError('Select at least one health worker.');
+      db.prepare('DELETE FROM bhw_emergencies WHERE emergency_id=?').run(id);
+      for(const worker of workers) db.prepare('INSERT INTO bhw_emergencies(username,emergency_id) VALUES(?,?)').run(worker,id);
+      db.prepare('UPDATE emergencies SET status=? WHERE id=?').run(status,id);
+      db.prepare('INSERT INTO emergency_actions(emergency_id,actor,verification,status,workers) VALUES(?,?,?,?,?)').run(id,user.username,verification,status,JSON.stringify(workers));
+      if(status!==incident.status) notify(incident.username,'Emergency response update','Your incident status is now '+status+'.','emergency');
+      db.exec('COMMIT');
+    } catch(e){db.exec('ROLLBACK');throw e;}
+    return {ok:true};
   }
   if (action.startsWith('bhw-')) {
     if (user.role !== 'admin') throw new HttpError('Forbidden', 403);
@@ -303,6 +339,12 @@ function handleApi(action, body, user, setUser) {
     return { notification: reminderTick(user, body.active === true, !!pending || body.important === true) };
   }
   if (action === 'read-notifications') { db.prepare('UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE username=? AND read_at IS NULL').run(user.username); return { ok: true }; }
+  if (action === 'move-appointment') {
+    if(user.role !== 'admin') throw new HttpError('Forbidden',403);
+    const result=db.prepare('UPDATE appointments SET archived=1 WHERE id=?').run(Number(body.id));
+    if(!result.changes) throw new HttpError('Appointment not found.',404);
+    queueApi('queue-sync',{},user); return {ok:true};
+  }
   if (action === 'save') {
     if (!KEYS.includes(body.key) || !Array.isArray(body.rows)) throw new HttpError('Bad request.');
     try { saveRows(body.key, body.rows, user); if (body.key === 'appointments') queueApi('queue-sync', {}, user); } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError('Could not save: ' + e.message, 500); }

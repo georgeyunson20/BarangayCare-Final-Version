@@ -173,18 +173,18 @@ function renderDashboard() {
     set("residentCount",residents.length);set("appointmentCount",appointments.length);
     set("queueCount",appointments.filter(a=>["Pending","Approved"].includes(a.status)).length);set("emergencyCount",emergencies.length);
     const tbody=document.getElementById("recentAppointments");
-    if(tbody)tbody.innerHTML=appointments.slice().sort((a,b)=>b.id-a.id).slice(0,5).map(a=>`<tr><td><span class="table-name">${escapeHTML(a.resident)}</span><span class="table-sub">Queue #${a.queue}</span></td><td>${escapeHTML(a.service)}</td><td>${displayDate(a.date)}</td><td>${badge(a.status)}</td></tr>`).join("")||'<tr><td colspan="4">No appointments recorded.</td></tr>';
+    if(tbody)tbody.innerHTML=appointments.slice().sort((a,b)=>b.id-a.id).slice(0,5).map(a=>`<tr><td><span class="table-name">${escapeHTML(a.resident)}</span><span class="table-sub">${a.queue>0?"Queue #"+a.queue:"Ticket not yet assigned"}</span></td><td>${escapeHTML(a.service)}</td><td>${displayDate(a.date)}</td><td>${badge(a.status)}</td></tr>`).join("")||'<tr><td colspan="4">No appointments recorded.</td></tr>';
   } else {
     set("myAppointmentCount",myAppointments.length);set("myUpcomingCount",myAppointments.filter(a=>["Pending","Approved"].includes(a.status)).length);set("myEmergencyCount",myEmergencies.length);
     const tbody=document.getElementById("myRecentAppointments");
-    if(tbody)tbody.innerHTML=myAppointments.slice().sort((a,b)=>b.id-a.id).slice(0,5).map(a=>`<tr><td>${escapeHTML(a.service)}</td><td>${displayDate(a.date)}</td><td>#${a.queue}</td><td>${badge(a.status)}</td></tr>`).join("")||'<tr><td colspan="4">No appointments yet. Request one to get started.</td></tr>';
+    if(tbody)tbody.innerHTML=myAppointments.slice().sort((a,b)=>b.id-a.id).slice(0,5).map(a=>`<tr><td>${escapeHTML(a.service)}</td><td>${displayDate(a.date)}</td><td>${a.queue>0?"#"+a.queue:"Not yet assigned"}</td><td>${badge(a.status)}</td></tr>`).join("")||'<tr><td colspan="4">No appointments yet. Request one to get started.</td></tr>';
   }
 }
 function renderResidents(filter="") {
   const tbody=document.getElementById("residentTable");if(!tbody)return;
   const list=readData(RESIDENTS_KEY).filter(r=>`${r.name} ${r.address} ${r.contact}`.toLowerCase().includes(filter.toLowerCase()));
   const count=document.getElementById("residentTableCount");if(count)count.textContent=`${list.length} record${list.length===1?"":"s"}`;
-  tbody.innerHTML=list.map(r=>`<tr><td><span class="table-name">${escapeHTML(r.name)}</span><span class="table-sub">${r.username?"Has account: @"+escapeHTML(r.username):"Added by admin"}</span></td><td>${escapeHTML(r.age||"—")}</td><td>${escapeHTML(r.contact||"—")}</td><td>${escapeHTML(r.address||"—")}</td><td><button class="btn btn-soft btn-small" data-edit-resident="${r.id}">Edit</button> <button class="btn btn-soft btn-small" data-delete-resident="${r.id}">Remove</button></td></tr>`).join("")||'<tr><td colspan="5">No resident records found.</td></tr>';
+  tbody.innerHTML=list.map(r=>`<tr><td><button type="button" class="btn btn-soft btn-small" data-view-resident="${r.id}">${escapeHTML(r.name)}</button><span class="table-sub">${r.username?"Has account: @"+escapeHTML(r.username):"Added by admin"}</span></td><td>${escapeHTML(r.age||"—")}</td><td>${escapeHTML(r.contact||"—")}</td><td>${escapeHTML(r.address||"—")}</td><td><button class="btn btn-soft btn-small" data-delete-resident="${r.id}">Remove</button></td></tr>`).join("")||'<tr><td colspan="5">No resident records found.</td></tr>';
 }
 let bcAppointmentCategory='today';
 function bcManilaDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
@@ -194,19 +194,20 @@ function renderAppointments(filter="") {
   const s=getSession(), admin=s.role==="admin";
   const nav=document.getElementById('bcAppointmentCategories');if(nav){nav.hidden=!admin;if(admin&&!nav.dataset.bound){nav.dataset.bound='1';nav.addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;bcAppointmentCategory=b.dataset.category;if(bcAppointmentCategory==='today')nav.querySelector('input').value='';renderAppointments(document.getElementById('appointmentSearch').value);document.dispatchEvent(new Event('bc-appointment-category'));});nav.querySelector('input').onchange=()=>{renderAppointments(document.getElementById('appointmentSearch').value);document.dispatchEvent(new Event('bc-appointment-category'));};}if(admin){nav.querySelectorAll('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===bcAppointmentCategory)));nav.querySelector('input').hidden=bcAppointmentCategory==='previous';}}
   const date=nav?.querySelector('input')?.value||bcManilaDate();
-  const list=readData(APPOINTMENTS_KEY).filter(a=>(!admin||!nav||(bcAppointmentCategory==='previous'?a.date<bcManilaDate():a.date===date))&&(admin||a.username===s.username)&&`${a.resident} ${a.service} ${a.date} ${a.status}`.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>admin&&bcAppointmentCategory==='previous'?b.date.localeCompare(a.date)||a.queue-b.queue:a.queue-b.queue);
+  const list=readData(APPOINTMENTS_KEY).filter(a=>(!admin||!nav||(bcAppointmentCategory==='previous'?(a.archived||a.date<bcManilaDate()):(!a.archived&&a.date===date)))&&(admin||a.username===s.username)&&`${a.resident} ${a.service} ${a.date} ${a.status}`.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>admin&&bcAppointmentCategory==='previous'?b.date.localeCompare(a.date)||a.queue-b.queue:a.queue-b.queue);
   const actionHead=document.getElementById("appointmentActionHeader");if(actionHead)actionHead.textContent=admin?"Update status":"Action";
-  tbody.innerHTML=list.map(a=>`<tr><td><span class="table-name">#${a.queue}</span></td><td>${escapeHTML(a.resident)}</td><td>${escapeHTML(a.service)}</td><td>${displayDate(a.date)}</td><td>${badge(a.status)}</td><td>${admin?`<select class="status-select" data-appointment-status="${a.id}" aria-label="Update appointment status"><option ${a.status==="Pending"?"selected":""}>Pending</option><option ${a.status==="Approved"?"selected":""}>Approved</option><option ${a.status==="Completed"?"selected":""}>Completed</option><option ${a.status==="Rejected"?"selected":""}>Rejected</option><option ${a.status==="Cancelled"?"selected":""}>Cancelled</option></select> <button class="btn btn-soft btn-small" data-delete-appointment="${a.id}">Delete</button>`:(a.status==="Pending"?`<button class="btn btn-soft btn-small" data-edit-appointment="${a.id}">Edit</button> <button class="btn btn-soft btn-small" data-cancel-appointment="${a.id}">Cancel</button>`:(a.status==="Approved"?`<button class="btn btn-soft btn-small" data-cancel-appointment="${a.id}">Cancel</button>`:`<span class="muted">—</span>`))}</td></tr>`).join("")||`<tr><td colspan="6">No appointment requests found.</td></tr>`;
+  tbody.innerHTML=list.map(a=>`<tr><td><span class="table-name">${a.queue>0?"#"+a.queue:"Not yet assigned"}</span></td><td>${escapeHTML(a.resident)}</td><td>${escapeHTML(a.service)}</td><td>${displayDate(a.date)}</td><td>${badge(a.status)}</td><td>${a.archived?`<span class="muted">Moved</span>`:admin?`<select class="status-select" data-appointment-status="${a.id}" aria-label="Update appointment status"><option ${a.status==="Pending"?"selected":""}>Pending</option><option ${a.status==="Approved"?"selected":""}>Approved</option><option ${a.status==="Completed"?"selected":""}>Completed</option><option ${a.status==="Rejected"?"selected":""}>Rejected</option><option ${a.status==="Cancelled"?"selected":""}>Cancelled</option></select> <button class="btn btn-soft btn-small" data-move-appointment="${a.id}">Move</button>`:(a.status==="Pending"?`<button class="btn btn-soft btn-small" data-edit-appointment="${a.id}">Edit</button> <button class="btn btn-soft btn-small" data-cancel-appointment="${a.id}">Cancel</button>`:(a.status==="Approved"?`<button class="btn btn-soft btn-small" data-cancel-appointment="${a.id}">Cancel</button>`:`<span class="muted">—</span>`))}</td></tr>`).join("")||`<tr><td colspan="6">No appointment requests found.</td></tr>`;
   const panel=document.getElementById("appointmentRequestPanel");if(panel)panel.classList.toggle("hidden",admin);
+  const requestButton=document.getElementById("openAppointmentRequest");if(requestButton)requestButton.hidden=admin; 
   const title=document.getElementById("appointmentPageTitle");if(title)title.textContent=admin?"Appointment management":"Appointments & queue";
   const desc=document.getElementById("appointmentPageDesc");if(desc)desc.textContent=admin?"Review appointment requests and organize the health-center queue.":"Request a visit and check the status of your appointments.";
-  const tableTitle=document.getElementById("appointmentTableTitle");if(tableTitle)tableTitle.textContent=admin?(bcAppointmentCategory==='previous'?"Previous appointment requests":date===bcManilaDate()?"Today’s appointment requests":"Scheduled appointment requests"):"My appointment requests";
+  const tableTitle=document.getElementById("appointmentTableTitle");if(tableTitle)tableTitle.textContent=admin?(bcAppointmentCategory==='previous'?"List of Appointments":date===bcManilaDate()?"Today’s appointment requests":"Scheduled appointment requests"):"My appointment requests";
 }
 function renderEmergencies(filter="") {
   const tbody=document.getElementById("emergencyTable");if(!tbody)return;
   const s=getSession(),admin=s.role==="admin";
   const list=readData(EMERGENCIES_KEY).filter(e=>(admin||e.username===s.username)&&`${e.reporter} ${e.type} ${e.location} ${e.priority} ${e.status}`.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>b.id-a.id);
-  tbody.innerHTML=list.map(e=>`<tr><td><span class="table-name">${escapeHTML(e.reporter)}</span><span class="table-sub">${new Date(e.date).toLocaleDateString()}</span></td><td>${escapeHTML(e.type)}<span class="table-sub">${escapeHTML(e.details)}</span></td><td>${escapeHTML(e.location)}</td><td>${badge(e.priority)}</td><td>${badge(e.status)}</td><td>${admin?`<select class="status-select" data-emergency-status="${e.id}" aria-label="Update incident status"><option ${e.status==="Recorded"?"selected":""}>Recorded</option><option ${e.status==="In progress"?"selected":""}>In progress</option><option ${e.status==="Resolved"?"selected":""}>Resolved</option></select> <button class="btn btn-soft btn-small" data-delete-emergency="${e.id}">Delete</button>`:"—"}</td></tr>`).join("")||'<tr><td colspan="6">No emergency reports found.</td></tr>';
+  tbody.innerHTML=list.map(e=>`<tr><td><span class="table-name">${escapeHTML(e.reporter)}</span><span class="table-sub">${new Date(e.date).toLocaleDateString()}</span></td><td>${escapeHTML(e.type)}<span class="table-sub">${escapeHTML(e.details)}</span></td><td>${escapeHTML(e.location)}<span class="table-sub">${escapeHTML(e.contactName||"")} ${escapeHTML(e.relationship||"")} ${escapeHTML(e.phone||"")}</span></td><td>${badge(e.priority)}</td><td>${badge(e.status)}</td><td>${admin?`<button class="btn btn-soft btn-small" data-action-incident="${e.id}">Action</button><span class="table-sub">${escapeHTML(e.verification||'Unverified')}</span>`:"—"}</td></tr>`).join("")||'<tr><td colspan="6">No emergency reports found.</td></tr>';
 }
 function resetResidentForm() {
   const f=document.getElementById("residentForm");if(!f)return;
@@ -217,16 +218,18 @@ function resetResidentForm() {
 function resetAppointmentForm() {
   const f=document.getElementById("appointmentForm");if(!f)return;
   const s=getSession(),resident=document.getElementById("appointmentResident");
-  f.reset();f.elements["id"].value="";
+  f.reset();f.elements["id"].value="";f.elements["service"].disabled=false;
   if(resident&&s.role==="resident")resident.value=s.fullName||s.username;
+  const date=document.getElementById("appointmentDate");if(date){date.min=bcManilaDate();date.value=bcManilaDate();}
   const t=document.getElementById("appointmentFormTitle");if(t)t.textContent="Request a health-center appointment";
   const b=document.getElementById("appointmentSubmit");if(b)b.textContent="Submit request";
   const c=document.getElementById("appointmentCancelEdit");if(c)c.classList.add("hidden");
 }
 function initForms() {
   const residentForm=document.getElementById("residentForm");
+  if(residentForm){const birth=residentForm.elements.birthdate,age=residentForm.elements.age,contact=residentForm.elements.contact;birth.max=bcManilaDate();birth.addEventListener("input",()=>{const today=bcManilaDate(),b=birth.value;age.value=b&&b<=today?Number(today.slice(0,4))-Number(b.slice(0,4))-(today.slice(5)<b.slice(5)?1:0):"";});contact.addEventListener("input",()=>{contact.value=contact.value.replace(/[^0-9]/g,"").slice(0,11);});}
   if(residentForm)residentForm.addEventListener("submit",e=>{e.preventDefault();const data=new FormData(residentForm),rows=readData(RESIDENTS_KEY),editId=data.get("id");
-    const values={name:data.get("name").trim(),age:data.get("age"),contact:data.get("contact").trim(),address:data.get("address").trim()};
+    const values={name:data.get("name").trim(),age:data.get("age"),birthdate:data.get("birthdate"),gender:data.get("gender"),contact:data.get("contact").trim(),address:data.get("address").trim()};
     if(editId){const item=rows.find(r=>String(r.id)===editId);if(item){Object.assign(item,values);
       }
       saveData(RESIDENTS_KEY,rows);resetResidentForm();notice(document.getElementById("residentMessage"),"Resident profile updated.");}
@@ -236,27 +239,53 @@ function initForms() {
   if(open&&box)open.addEventListener("click",()=>{resetResidentForm();box.classList.remove("hidden");});if(close&&box)close.addEventListener("click",()=>{resetResidentForm();box.classList.add("hidden");});
   const appointmentForm=document.getElementById("appointmentForm");
   if(appointmentForm){
-    const date=document.getElementById("appointmentDate");if(date)date.min=todayString();
+    const date=document.getElementById("appointmentDate");if(date)date.min=bcManilaDate();
     const resident=document.getElementById("appointmentResident"),s=getSession();
     if(resident&&s.role==="resident")resident.value=s.fullName||s.username;
-    const cancelEdit=document.getElementById("appointmentCancelEdit");if(cancelEdit)cancelEdit.addEventListener("click",()=>{resetAppointmentForm();if(date)date.min=todayString();notice(document.getElementById("appointmentMessage"),"");});
-    appointmentForm.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(appointmentForm),dateValue=data.get("date"),msg=document.getElementById("appointmentMessage"),editId=data.get("id");
-      if(dateValue<todayString()&&!editId)return notice(msg,"Please choose today or a future date.",true);
+    const dialog=document.getElementById("appointmentDialog"),success=document.getElementById("appointmentSuccess"),heading=document.getElementById("appointmentFormTitle").closest(".panel-heading"),msg=document.getElementById("appointmentMessage");
+    function closeRequest(){if(appointmentForm.querySelector('[type=submit]').disabled)return;dialog.close();}
+    const blocked=document.getElementById("appointmentBlocked");
+    function showBlocked(){success.hidden=true;heading.hidden=true;appointmentForm.hidden=true;msg.hidden=true;blocked.hidden=false;document.getElementById("appointmentBlockedOK").focus();}
+    document.getElementById("appointmentBlockedOK").onclick=closeRequest;
+    function showForm(){blocked.hidden=true;success.hidden=true;heading.hidden=false;appointmentForm.hidden=false;msg.hidden=false;notice(msg,"");}
+    document.getElementById("openAppointmentRequest").addEventListener("click",()=>{resetAppointmentForm();showForm();dialog.showModal();});
+    document.getElementById("closeAppointmentRequest").addEventListener("click",closeRequest);
+    document.getElementById("appointmentSuccessOK").addEventListener("click",closeRequest);
+    dialog.addEventListener("cancel",e=>{if(appointmentForm.querySelector('[type=submit]').disabled)e.preventDefault();});
+    dialog.addEventListener("bc-edit",()=>{showForm();if(!dialog.open)dialog.showModal();});
+    dialog.addEventListener("close",()=>{resetAppointmentForm();showForm();});
+    const cancelEdit=document.getElementById("appointmentCancelEdit");if(cancelEdit)cancelEdit.addEventListener("click",()=>{resetAppointmentForm();if(date)date.min=bcManilaDate();notice(document.getElementById("appointmentMessage"),"");});
+    appointmentForm.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(appointmentForm),dateValue=data.get("id")?data.get("date"):bcManilaDate(),msg=document.getElementById("appointmentMessage"),editId=data.get("id");
+      if(dateValue<bcManilaDate()&&!editId)return notice(msg,"Please choose today or a future date.",true);
       const rows=readData(APPOINTMENTS_KEY);
       if(editId){const item=rows.find(a=>String(a.id)===editId&&a.username===s.username);
         if(!item||item.status!=="Pending")return notice(msg,"Only your pending requests can be changed.",true);
-        if(dateValue<todayString()&&dateValue!==item.date)return notice(msg,"Please choose today or a future date.",true);
-        item.service=data.get("service");item.date=dateValue;item.notes=data.get("notes").trim();saveData(APPOINTMENTS_KEY,rows);
-        resetAppointmentForm();if(date)date.min=todayString();notice(msg,"Appointment request updated.");
+        if(dateValue<bcManilaDate()&&dateValue!==item.date)return notice(msg,"Please choose today or a future date.",true);
+        if(!item.queue)item.service=data.get("service");item.notes=data.get("notes").trim();saveData(APPOINTMENTS_KEY,rows);
+        resetAppointmentForm();if(date)date.min=bcManilaDate();notice(msg,"Appointment request updated.");
       } else {
-        const newId=Date.now();const submit=appointmentForm.querySelector("[type=submit]");if(submit.disabled)return;submit.disabled=true;try{await saveSubmission(APPOINTMENTS_KEY,{id:newId,queue:0,username:s.username,resident:data.get("resident").trim(),service:data.get("service"),date:dateValue,status:"Pending",notes:data.get("notes").trim()});}catch(err){notice(msg,"Could not submit appointment: "+err.message,true);return;}finally{submit.disabled=false;}
-        resetAppointmentForm();if(date)date.min=todayString();notice(msg,"Appointment request submitted. Your ticket number will be assigned after approval.");refreshAfterSubmission();
+        if(rows.some(a=>a.username===s.username&&!a.archived&&a.status==="Pending")){showBlocked();return;}
+        const newId=Date.now();const submit=appointmentForm.querySelector("[type=submit]");if(submit.disabled)return;submit.disabled=true;try{await saveSubmission(APPOINTMENTS_KEY,{id:newId,queue:0,username:s.username,resident:s.fullName||s.username,service:data.get("service"),date:dateValue,status:"Pending",notes:data.get("notes").trim()});}catch(err){if(err.message.includes("pending appointment"))showBlocked();else notice(msg,"Could not submit appointment: "+err.message,true);return;}finally{submit.disabled=false;}
+        resetAppointmentForm();if(date)date.min=bcManilaDate();notice(msg,"");appointmentForm.hidden=true;heading.hidden=true;msg.hidden=true;success.hidden=false;document.getElementById("appointmentSuccessOK").focus();refreshAfterSubmission();
       }
       renderAppointments(document.getElementById("appointmentSearch")?.value||"");renderDashboard();});
   }
   const emergencyForm=document.getElementById("emergencyForm");
-  if(emergencyForm){const reporter=document.getElementById("emergencyReporter"),s=getSession();if(reporter&&s.role==="resident")reporter.value=s.fullName||s.username;
-    emergencyForm.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(emergencyForm),submit=emergencyForm.querySelector("[type=submit]");if(submit.disabled)return;submit.disabled=true;try{await saveSubmission(EMERGENCIES_KEY,{id:Date.now(),username:s.username,reporter:data.get("reporter").trim(),type:data.get("type"),location:data.get("location").trim(),priority:data.get("priority"),details:data.get("details").trim(),status:"Recorded",date:new Date().toISOString()});}catch(err){notice(document.getElementById("emergencyMessage"),"Could not submit report: "+err.message,true);return;}finally{submit.disabled=false;}emergencyForm.reset();if(reporter&&s.role==="resident")reporter.value=s.fullName||s.username;notice(document.getElementById("emergencyMessage"),"Incident recorded successfully.");refreshAfterSubmission();renderEmergencies(document.getElementById("emergencySearch")?.value||"");renderDashboard();});
+  if(emergencyForm){const dialog=document.getElementById('emergencyDialog'),heading=document.getElementById('emergencyHeading'),success=document.getElementById('emergencySuccess'),msg=document.getElementById('emergencyMessage');const phone=emergencyForm.elements.phone;phone.addEventListener('input',()=>{phone.value=phone.value.replace(/[^0-9]/g,'').slice(0,11);});document.getElementById('openEmergency').onclick=()=>{emergencyForm.hidden=false;heading.hidden=false;success.hidden=true;msg.hidden=false;notice(msg,'');dialog.showModal();};for(const id of ['closeEmergency','emergencyOK'])document.getElementById(id).onclick=()=>dialog.close();const reporter=document.getElementById("emergencyReporter"),s=getSession();if(reporter&&s.role==="resident")reporter.value=s.fullName||s.username;
+    emergencyForm.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(emergencyForm),submit=emergencyForm.querySelector("[type=submit]");if(submit.disabled)return;submit.disabled=true;try{await saveSubmission(EMERGENCIES_KEY,{id:Date.now(),username:s.username,reporter:data.get("reporter").trim(),type:data.get("type"),location:data.get("location").trim(),priority:data.get("priority"),details:data.get("details").trim(),contactName:data.get("contactName").trim(),relationship:data.get("relationship").trim(),phone:data.get("phone"),status:"Recorded",date:new Date().toISOString()});}catch(err){notice(document.getElementById("emergencyMessage"),"Could not submit report: "+err.message,true);return;}finally{submit.disabled=false;}emergencyForm.reset();if(reporter&&s.role==="resident")reporter.value=s.fullName||s.username;notice(msg,"");msg.hidden=true;heading.hidden=true;emergencyForm.hidden=true;success.hidden=false;document.getElementById("emergencyOK").focus();refreshAfterSubmission();renderEmergencies(document.getElementById("emergencySearch")?.value||"");renderDashboard();});
+  }
+  if(emergencyForm && getSession()?.role==='admin'){
+    document.querySelector('.service-alert').hidden=true;
+    document.querySelector('.service-alert').style.display='none';
+    const dialog=document.getElementById('emergencyDialog'), form=document.getElementById('incidentActionForm'), select=document.getElementById('actionIncident'), count=document.getElementById('actionCount'), workers=document.getElementById('actionWorkers'), msg=document.getElementById('emergencyMessage'), status=document.getElementById('actionStatus'), verification=document.getElementById('actionVerification');
+    const button=document.getElementById('openEmergency');button.textContent='Action Reported Incident';
+    let available=[], assignments=[];
+    function workerFields(selected=[]){workers.innerHTML='';for(let i=0;i<Number(count.value);i++){const label=document.createElement('label');label.textContent='Barangay Health Worker '+(i+1);const field=document.createElement('select');field.required=true;field.add(new Option('Select worker',''));for(const w of available)field.add(new Option(w.full_name,w.username));field.value=selected[i]||'';label.append(field);workers.append(label);}}
+    function incidentChanged(){const incident=readData(EMERGENCIES_KEY).find(e=>String(e.id)===select.value);document.getElementById('actionDetails').textContent=incident?incident.reporter+' — '+incident.location+' — '+incident.details:'';status.value=incident?.status||'Recorded';verification.value=incident?.verification||'Unverified';const assigned=assignments.filter(a=>String(a.emergency_id)===select.value&&available.some(w=>w.username===a.username)).map(a=>a.username);count.value=String(assigned.length);workerFields(assigned);}
+    select.onchange=incidentChanged;count.onchange=()=>workerFields();
+    async function openAction(id){emergencyForm.hidden=true;form.hidden=false;document.getElementById('emergencyHeading').hidden=false;document.getElementById('emergencyTitle').textContent='Action Reported Incident';document.querySelector('#emergencyHeading p').textContent='Assign health workers and update the incident outcome.';document.getElementById('emergencySuccess').hidden=true;msg.hidden=false;notice(msg,'');dialog.showModal();try{const data=await api('bhw-list');available=data.workers.filter(w=>w.active);assignments=data.assignments;const fresh=await api('load');Object.assign(cache,fresh.data);select.innerHTML='';select.add(new Option('Select reported incident',''));for(const e of readData(EMERGENCIES_KEY))select.add(new Option(e.reporter+' — '+e.type+' — '+e.location,String(e.id)));count.innerHTML='';for(let i=0;i<=available.length;i++)count.add(new Option(String(i),String(i)));select.value=id||'';incidentChanged();}catch(e){notice(msg,e.message,true);}}
+    button.onclick=()=>openAction();document.getElementById('emergencyTable').addEventListener('click',e=>{const b=e.target.closest('[data-action-incident]');if(b)openAction(b.dataset.actionIncident);});
+    form.onsubmit=async e=>{e.preventDefault();const chosen=[...workers.querySelectorAll('select')].map(x=>x.value);if(new Set(chosen).size!==chosen.length){notice(msg,'Select different health workers.',true);return;}const submit=form.querySelector('button');submit.disabled=true;try{await api('emergency-action',{id:select.value,workers:chosen,status:status.value,verification:verification.value});const fresh=await api('load');Object.assign(cache,fresh.data);renderEmergencies(document.getElementById('emergencySearch').value);renderDashboard();form.hidden=true;document.getElementById('emergencyHeading').hidden=true;const success=document.getElementById('emergencySuccess');success.querySelector('h3').textContent='Incident action saved!';success.querySelector('p').textContent='The assignment and status have been recorded.';success.hidden=false;msg.hidden=true;}catch(err){notice(msg,err.message,true);}finally{submit.disabled=false;}};
   }
   const profileForm=document.getElementById("profileForm");
   if(profileForm){const s=getSession();
@@ -269,9 +298,10 @@ function initForms() {
       document.querySelector('.profile-hero + .panel .panel-heading p').textContent='Your account information (read only).';
       document.getElementById('profileFullName').value=s.fullName;
       document.getElementById('profileUsernameInput').value=s.username;
-      ['profileAge','profileContact','profileAddress'].forEach(id=>document.getElementById(id).closest('label').remove());
+      ['profileAge','profileContact','profileAddress','profileBirthdate','profileGender'].forEach(id=>document.getElementById(id).closest('label').remove());
       document.getElementById('profileFullName').readOnly=true;
       profileForm.querySelector('button').remove();
+      document.getElementById('profileSummary').hidden=false;document.getElementById('profileSummary').textContent=s.fullName+' · @'+s.username;
       profileForm.addEventListener('submit',e=>e.preventDefault());
       return;
     }
@@ -290,12 +320,17 @@ function initForms() {
         }catch(err){notice(message,err.message,true);button.disabled=false;}
       });
     }
-    document.getElementById("profileAge").value=r.age||"";document.getElementById("profileContact").value=r.contact||"";document.getElementById("profileAddress").value=r.address||"";
-    profileForm.addEventListener("submit",e=>{e.preventDefault();const name=document.getElementById("profileFullName").value.trim();if(!name)return;
-      const session=getSession();session.fullName=name;localStorage.setItem(SESSION_KEY,JSON.stringify(session));
-      const rows=readData(RESIDENTS_KEY);let rec=rows.find(x=>x.username===session.username);if(!rec){rec={id:Date.now(),username:session.username};rows.push(rec);}
-      rec.name=name;rec.age=document.getElementById("profileAge").value;rec.contact=document.getElementById("profileContact").value.trim();rec.address=document.getElementById("profileAddress").value.trim();saveData(RESIDENTS_KEY,rows);
-      applyUserInfo();document.getElementById("profileName").textContent=name;notice(document.getElementById("profileMessage"),"Profile updated.");});
+    const dialog=document.getElementById('profileDialog'), open=document.getElementById('openProfileEdit'), success=document.getElementById('profileSuccess'), heading=document.getElementById('profileDialogTitle'), msg=document.getElementById('profileMessage'), submit=profileForm.querySelector('[type=submit]');
+    const birth=document.getElementById('profileBirthdate'), age=document.getElementById('profileAge'), gender=document.getElementById('profileGender'), contact=document.getElementById('profileContact');
+    let saved=r;
+    const calculateAge=()=>{const today=bcManilaDate(), b=birth.value;age.value=b&&b<=today?Number(today.slice(0,4))-Number(b.slice(0,4))-(today.slice(5)<b.slice(5)?1:0):'';};
+    birth.max=bcManilaDate();birth.addEventListener('input',calculateAge);contact.addEventListener('input',()=>{contact.value=contact.value.replace(/[^0-9]/g,'').slice(0,11);});
+    const summary=document.getElementById('profileSummary');
+    function showSummary(){summary.replaceChildren();for(const [label,value] of [['Name',saved.name||getSession().fullName],['Age',saved.age],['Birthdate',saved.birthdate],['Gender',saved.gender],['Contact number',saved.contact],['Address / Purok',saved.address]]){const row=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';row.append(strong,document.createTextNode(value===0?'0':value||'Not provided'));summary.append(row);}summary.hidden=false;}
+    showSummary();open.hidden=false;
+    open.onclick=()=>{profileForm.hidden=false;heading.hidden=false;success.hidden=true;notice(msg,'');document.getElementById('profileFullName').value=saved.name||getSession().fullName;birth.value=saved.birthdate||'';gender.value=saved.gender||'';contact.value=saved.contact||'';document.getElementById('profileAddress').value=saved.address||'';calculateAge();bcProfileClear(profileForm);dialog.showModal();};
+    const close=()=>{if(!submit.disabled)dialog.close();};document.getElementById('closeProfileEdit').onclick=close;document.getElementById('profileSuccessOK').onclick=close;dialog.addEventListener('cancel',e=>{if(submit.disabled)e.preventDefault();});
+    profileForm.addEventListener('submit',async e=>{e.preventDefault();if(submit.disabled||!bcProfileValidate(profileForm))return;submit.disabled=true;notice(msg,'');try{await syncQueue;const session=getSession();const rows=readData(RESIDENTS_KEY);let rec=rows.find(x=>x.username===session.username);if(!rec){rec={id:Date.now(),username:session.username};rows.push(rec);}Object.assign(rec,{name:document.getElementById('profileFullName').value.trim(),birthdate:birth.value,gender:gender.value,age:age.value,contact:contact.value,address:document.getElementById('profileAddress').value.trim()});const result=await api('save',{key:RESIDENTS_KEY,rows});cache[RESIDENTS_KEY]=result.rows;saved=result.rows.find(x=>x.username===session.username);if(!saved)throw new Error('Profile was not saved.');session.fullName=saved.name;localStorage.setItem(SESSION_KEY,JSON.stringify(session));applyUserInfo();document.getElementById('profileName').textContent=saved.name;showSummary();profileForm.hidden=true;heading.hidden=true;success.hidden=false;document.getElementById('profileSuccessOK').focus();}catch(err){notice(msg,err.message,true);}finally{submit.disabled=false;}});
   }
 }
 function initSearches(){
@@ -304,18 +339,19 @@ function initSearches(){
 }
 function initActions(){
   document.addEventListener("click",e=>{const logout=e.target.closest("[data-logout]");if(logout){signingOut=true;pauseReminder();logout.disabled=true;syncQueue.then(()=>api("logout")).then(()=>{localStorage.removeItem(SESSION_KEY);location.replace("login.html");}).catch(err=>{signingOut=false;logout.disabled=false;alert("Sign out failed. Please retry: "+err.message);});return;}
+    const viewRes=e.target.closest("[data-view-resident]");if(viewRes){const r=readData(RESIDENTS_KEY).find(x=>String(x.id)===viewRes.dataset.viewResident),d=document.getElementById("residentDetails");if(r&&d){const content=document.getElementById("residentDetailsContent");content.replaceChildren();for(const [label,value] of [["Full name",r.name],["Age",r.age],["Birthdate",r.birthdate],["Gender",r.gender],["Contact number",r.contact],["Address / Purok",r.address]]){const p=document.createElement("p");p.textContent=label+": "+(value??"—");content.append(p);}document.getElementById("editResidentDetails").dataset.editResident=r.id;document.getElementById("closeResidentDetails").onclick=()=>d.close();d.showModal();}return;}
     const editRes=e.target.closest("[data-edit-resident]");if(editRes){const r=readData(RESIDENTS_KEY).find(x=>String(x.id)===editRes.dataset.editResident),f=document.getElementById("residentForm");
-      if(r&&f){f.elements["id"].value=r.id;f.elements["name"].value=r.name||"";f.elements["age"].value=r.age||"";f.elements["contact"].value=r.contact||"";f.elements["address"].value=r.address||"";
+      if(r&&f){document.getElementById("residentDetails")?.close();f.elements["id"].value=r.id;f.elements["name"].value=r.name||"";f.elements["age"].value=r.age??"";f.elements.birthdate.value=r.birthdate||"";f.elements.gender.value=r.gender||"";f.elements["contact"].value=r.contact||"";f.elements["address"].value=r.address||"";
         document.getElementById("residentFormTitle").textContent="Edit resident profile";document.getElementById("residentSubmit").textContent="Save changes";notice(document.getElementById("residentMessage"),"");
         const box=document.getElementById("residentFormPanel");box.classList.remove("hidden");box.scrollIntoView({behavior:"smooth"});}return;}
     const editAp=e.target.closest("[data-edit-appointment]");if(editAp){const s=getSession(),a=readData(APPOINTMENTS_KEY).find(x=>String(x.id)===editAp.dataset.editAppointment&&x.username===s.username),f=document.getElementById("appointmentForm");
-      if(a&&f){f.elements["id"].value=a.id;f.elements["resident"].value=a.resident;f.elements["service"].value=a.service;f.elements["date"].value=a.date;f.elements["notes"].value=a.notes||"";
-        const d=document.getElementById("appointmentDate");if(d)d.min=a.date<todayString()?a.date:todayString();
+      if(a&&f){f.elements["id"].value=a.id;f.elements["resident"].value=s.fullName||s.username;f.elements["service"].value=a.service;f.elements["service"].disabled=a.queue>0;f.elements["date"].value=a.date;f.elements["notes"].value=a.notes||"";
+        const d=document.getElementById("appointmentDate");if(d)d.min=a.date<bcManilaDate()?a.date:bcManilaDate();
         document.getElementById("appointmentFormTitle").textContent="Edit your appointment request";document.getElementById("appointmentSubmit").textContent="Save changes";document.getElementById("appointmentCancelEdit").classList.remove("hidden");notice(document.getElementById("appointmentMessage"),"");
-        document.getElementById("appointmentRequestPanel").scrollIntoView({behavior:"smooth"});}return;}
+        document.getElementById("appointmentDialog").dispatchEvent(new Event("bc-edit"));}return;}
     const cancelAp=e.target.closest("[data-cancel-appointment]");if(cancelAp){if(!confirm("Cancel this appointment request?"))return;const s=getSession(),rows=readData(APPOINTMENTS_KEY),item=rows.find(x=>String(x.id)===cancelAp.dataset.cancelAppointment&&x.username===s.username);
       if(item&&["Pending","Approved"].includes(item.status)){item.status="Cancelled";saveData(APPOINTMENTS_KEY,rows);renderAppointments(document.getElementById("appointmentSearch")?.value||"");renderDashboard();}return;}
-    const delAp=e.target.closest("[data-delete-appointment]");if(delAp){if(getSession()?.role==="admin"&&confirm("Delete this appointment record? This cannot be undone.")){saveData(APPOINTMENTS_KEY,readData(APPOINTMENTS_KEY).filter(x=>String(x.id)!==delAp.dataset.deleteAppointment));renderAppointments(document.getElementById("appointmentSearch")?.value||"");renderDashboard();}return;}
+    const moveAp=e.target.closest("[data-move-appointment]");if(moveAp){if(getSession()?.role==="admin"&&confirm("Move this appointment to List of Appointments? It will leave the active queue.")){moveAp.disabled=true;syncQueue.then(()=>api('move-appointment',{id:Number(moveAp.dataset.moveAppointment)})).then(()=>reloadData()).catch(err=>{alert(err.message);moveAp.disabled=false;});}return;}
     const delEm=e.target.closest("[data-delete-emergency]");if(delEm){if(getSession()?.role==="admin"&&confirm("Delete this emergency report? This cannot be undone.")){saveData(EMERGENCIES_KEY,readData(EMERGENCIES_KEY).filter(x=>String(x.id)!==delEm.dataset.deleteEmergency));renderEmergencies(document.getElementById("emergencySearch")?.value||"");renderDashboard();}return;}
     const remove=e.target.closest("[data-delete-resident]");if(remove&&confirm("Remove this resident profile?")){saveData(RESIDENTS_KEY,readData(RESIDENTS_KEY).filter(r=>String(r.id)!==remove.dataset.deleteResident));renderResidents(document.getElementById("residentSearch")?.value||"");renderDashboard();}
   });

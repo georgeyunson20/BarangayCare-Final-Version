@@ -1,0 +1,14 @@
+#profileDialog [hidden],#openProfileEdit[hidden],#profileSummary[hidden]{display:none!important}
+#profileDialog{border:0;padding:0;border-radius:16px;width:min(540px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:white;color:inherit;margin:auto}
+#profileDialog::backdrop{background:rgba(7,59,44,.35)}
+#profileDialog[open]{animation:bcProfileEnter .25s ease-out both}
+#profileDialog .panel{margin:0;position:relative;padding:26px}
+#profileDialogTitle{padding-right:30px;margin-bottom:16px}
+#profileDialog .profile-form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#profileDialog input[readonly]{background:#f0f5f2;color:#52645b}
+.profile-close{position:absolute;right:14px;top:12px;border:0;background:transparent;color:inherit;font-size:26px;cursor:pointer}
+#profileSuccess{text-align:center;padding:24px 8px 12px}#profileSuccess h2{margin:12px 0 22px}
+.profile-check{display:grid;place-items:center;margin:auto;width:66px;height:66px;border-radius:50%;background:#e2f5e9;color:#087a48;font-size:36px;font-weight:700}
+#profileSummary{margin-top:16px;display:grid;gap:8px;overflow-wrap:anywhere}
+@keyframes bcProfileEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#profileDialog[open]{animation:none}}
